@@ -2,7 +2,7 @@
 
 ## 20 December 2026
 
-Working name selected — PatchTrials. Source is in this directory. Initial scope is a Python CLI and portable HTML run reports. GitHub is connected as jigglypuffpro, verified through the authenticated profile and repository listing. The connector reports push permissions on the listed owned repositories. A dedicated PatchTrials remote repository has yet to be created. No live model credentials or spending budget have been provided.
+Working name selected — PatchTrials. Source is in this directory. Initial scope is a Python CLI and portable HTML run reports. GitHub is connected as jigglypuffpro, verified through the authenticated profile and repository listing. The public project repository is https://github.com/jigglypuffpro/patchtrials. No live model credentials or spending budget have been provided.
 
 Completed work
 

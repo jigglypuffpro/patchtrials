@@ -9,6 +9,8 @@ The first release provides an offline scripted demonstration and a versioned tra
 Requires Python 3.11 or later. With [uv](https://docs.astral.sh/uv/), run these commands from the project directory.
 
 ```sh
+git clone https://github.com/jigglypuffpro/patchtrials.git
+cd patchtrials
 uv run patchtrials demo
 uv run patchtrials compare runs/demo/single.json runs/demo/team.json --html runs/comparison.html
 ```
