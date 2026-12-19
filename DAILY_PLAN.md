@@ -1,0 +1,31 @@
+# Daily development plan
+
+Start date 20 December 2026. Timezone Asia/Kolkata. Daily check-in defaults to 10 AM IST. Dates are targets, with completed work and blockers recorded in PROGRESS.md. Each day's work starts by inspecting the actual repository state.
+
+The near-term goal is an inspectable coding-agent experiment with independent test evidence, reproducible traces, and a usable report. Future AGI Hacks is the provisional submission target. Live model experiments depend on an available model endpoint and an explicit spending budget. GitHub publishing depends on connected access and a confirmed repository destination.
+
+| Date | Work | Completion evidence |
+| --- | --- | --- |
+| 20 Dec | Create CLI, run schema, offline fixture, HTML comparison, tests, Git repository, and event shortlist. Inspect an upstream bug. | Runnable local demo, passing checks, saved daily plan. |
+| 21 Dec | Import recorded mini-SWE-agent trajectories, preserving raw messages and distinguishing termination from verified correctness. | Public fixture import and malformed-input checks. |
+| 22 Dec | Reproduce and narrow an upstream issue against a pinned revision. Prepare a focused fix if the issue remains available. | Reproduction, compatibility checks, reviewable diff. |
+| 23 Dec | Build a container execution backend for external task repositories, with command timeouts and workspace cleanup. | Fixture runs with expected exit codes and cleanup verified. |
+| 24 Dec | Add one live model adapter and explicit call/cost limits. | A recorded live run if credentials and budget are supplied. |
+| 25 Dec | Add independent tester role. Freeze test artifacts across original and repaired revisions. | Recorded failure on original, result on candidate, unchanged test artifacts. |
+| 26 Dec | Build coordinator and structured agent messages. | End-to-end developer–tester handoff with bounded retries. |
+| 27 Dec | Add reviewer decisions grounded in patch and test results. | Accepted, revision-requested, exhausted, and failed run cases. |
+| 28 Dec | Compare single-agent and team runs on five development tasks. | Full traces, costs, outcomes, and failure explanations. |
+| 29 Dec | Define a separate held-out task set and budget comparison protocol. | Pinned tasks, model settings, and reproducible invocation. |
+| 30 Dec | Improve report navigation, cost display, and failed-run inspection. | A report that a new developer can understand unaided. |
+| 31 Dec | Recheck event deadlines, register if the user authorizes form submission, and evaluate release readiness. | Deadline record and actual registration state. |
+| 1 Jan | Add optional Future AGI evaluation or observation integration. | Recorded integration output if service access is available. |
+| 2 Jan | Run the held-out evaluation within the approved budget. | Complete results including failed and timed-out tasks. |
+| 3 Jan | Package installation and reproducibility check on a clean environment. | Fresh-install demo and pinned dependencies. |
+| 4 Jan | Review implementation, documentation, and attribution. | Passing checks and accurately scoped claims. |
+| 5 Jan | Prepare a short walkthrough and hackathon submission draft. | Runnable demo, source links, and submission text. |
+| 6 Jan | Conduct final submission rehearsal and fix blocking failures. | New-user setup completed and deadline reverified. |
+| 7 Jan | Verify final artifacts and prepare the Future AGI submission for user approval. | Complete reviewable submission before 11:59 PM IST. |
+
+Success measures are one substantive upstream contribution, a reproducible comparison on held-out tasks, and feedback from five developers who try the tool. GitHub stars are tracked as adoption feedback.
+
+Screenshots and browser-based UI repair remain a later milestone after the core experiment works. AICD and Fly Hack-mas have build-window restrictions described in HACKATHONS.md and require appropriately timed separate work.
