@@ -29,7 +29,7 @@ def summary(trace: dict) -> dict:
         "duration_seconds": trace.get("duration_seconds"),
         "test_runs": (
             None
-            if trace["execution"] == "imported_trajectory"
+            if trace["execution"] in {"imported_trajectory", "container_command"}
             else sum(event["kind"] == "test" for event in trace["events"])
         ),
         "messages": len(trace["events"]),
@@ -83,6 +83,11 @@ def render(traces: list[dict]) -> str:
             '<p class="notice">Imported messages are recorded evidence. Agent exit status describes '
             "how the run ended. Test correctness remains unevaluated, and test counts and elapsed time "
             "remain unknown. Recorded commands are displayed as text.</p>"
+        )
+    if any(trace["execution"] == "container_command" for trace in traces):
+        notice += (
+            '<p class="notice">Container command results include exit status, output and cleanup evidence. '
+            "Correctness remains unevaluated until an independent evaluator checks the result.</p>"
         )
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'

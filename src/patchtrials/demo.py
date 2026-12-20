@@ -1,12 +1,14 @@
 """Scripted fixture with real subprocess tests; no LLM calls or model claims."""
 
 import difflib
+import json
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 
+from patchtrials.container import run_container
 from patchtrials.trace import FORMAT, save
 
 ISSUE = "Pagination drops the last item and accepts invalid page numbers or sizes."
@@ -50,7 +52,21 @@ def event(agent: str, kind: str, message: str, artifact: str = "") -> dict:
     return {"agent": agent, "kind": kind, "message": message, "artifact": artifact}
 
 
-def run_tests(workspace: Path, agent: str) -> tuple[dict, bool]:
+def run_tests(workspace: Path, agent: str, backend: str = "local") -> tuple[dict, bool]:
+    if backend == "docker":
+        result = run_container(workspace, ["python", "-m", "unittest", "discover", "-v"], timeout=15)
+        passed = (
+            result["status"] == "completed"
+            and result["exit_code"] == 0
+            and result["error"] is None
+            and result["cleanup_error"] is None
+        )
+        return event(
+            agent,
+            "test",
+            f"Docker tests · {result['status']} · exit {result['exit_code']}",
+            json.dumps(result, indent=2),
+        ), passed
     command = [sys.executable, "-m", "unittest", "discover", "-v"]
     try:
         result = subprocess.run(
@@ -83,9 +99,11 @@ def patch_event(before: str, after: str) -> dict:
     return event("developer", "patch", "Update pagination.py", patch)
 
 
-def run_demo(mode: str) -> dict:
+def run_demo(mode: str, *, backend: str = "local") -> dict:
     if mode not in {"single", "team"}:
         raise ValueError("Demo mode must be single or team")
+    if backend not in {"local", "docker"}:
+        raise ValueError("Demo backend must be local or docker")
     started = time.monotonic()
     events = [event("coordinator", "issue", ISSUE)]
     with tempfile.TemporaryDirectory(prefix="patchtrials-") as directory:
@@ -93,13 +111,13 @@ def run_demo(mode: str) -> dict:
         source = workspace / "pagination.py"
         source.write_text(ORIGINAL, encoding="utf-8")
         (workspace / "test_pagination.py").write_text(TESTS, encoding="utf-8")
-        observation, original_passed = run_tests(workspace, "tester")
+        observation, original_passed = run_tests(workspace, "tester", backend)
         if original_passed:
             raise RuntimeError("Demo fixture failed to reproduce its original defect")
         events.append(observation)
         source.write_text(PARTIAL, encoding="utf-8")
         events.append(patch_event(ORIGINAL, PARTIAL))
-        observation, passed = run_tests(workspace, "tester")
+        observation, passed = run_tests(workspace, "tester", backend)
         events.append(observation)
         if mode == "team":
             events.append(
@@ -111,7 +129,7 @@ def run_demo(mode: str) -> dict:
             )
             source.write_text(FIXED, encoding="utf-8")
             events.append(patch_event(PARTIAL, FIXED))
-            observation, passed = run_tests(workspace, "tester")
+            observation, passed = run_tests(workspace, "tester", backend)
             events.append(observation)
             events.append(event("reviewer", "decision", "The unchanged fixture tests pass."))
     return {
@@ -119,6 +137,7 @@ def run_demo(mode: str) -> dict:
         "run_id": f"demo-{mode}",
         "issue": ISSUE,
         "execution": "scripted_demo",
+        "backend": backend,
         "outcome": "passed" if passed else "failed",
         "cost_usd": 0,
         "duration_seconds": round(time.monotonic() - started, 3),
@@ -126,10 +145,10 @@ def run_demo(mode: str) -> dict:
     }
 
 
-def generate(directory: Path) -> list[Path]:
+def generate(directory: Path, *, backend: str = "local") -> list[Path]:
     paths = []
     for mode in ("single", "team"):
         path = directory / f"{mode}.json"
-        save(run_demo(mode), path)
+        save(run_demo(mode, backend=backend), path)
         paths.append(path)
     return paths
