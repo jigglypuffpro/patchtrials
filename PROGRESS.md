@@ -17,4 +17,15 @@ Completed work
 - Built the source distribution and wheel, and verified in the browser that the HTML comparison renders and its patch-evidence disclosure opens.
 - Created the public jigglypuffpro/patchtrials repository with the user's authorization and uploaded the local commit history to main. The origin remote points to https://github.com/jigglypuffpro/patchtrials.git. Authenticated Git push works through the existing credential helper. Verified the README through the GitHub connection and ran the demo from a fresh public clone.
 
-Next deliverable is recorded mini-SWE-agent trajectory import, followed by live model integration and bounded team orchestration. Subsequent evaluation must measure real models on held-out tasks before making claims about effectiveness.
+### Scheduled development increment
+
+Today's plan was to advance recorded mini-SWE-agent trajectory import, originally targeted for 21 December. Preserve message evidence, distinguish agent termination from test correctness, and verify malformed input through the CLI.
+
+- Added `patchtrials import-mini` for mini-swe-agent-1.1 objects, objects with a messages list and no format marker, and legacy lists.
+- Retained each full source message as a JSON artifact and kept source metadata. Multimodal content and response-style tool records survive import.
+- Displayed agent termination separately from the unevaluated outcome. Missing costs, elapsed time, and verified test counts stay unknown.
+- Added a synthetic example with explicit provenance and five regression checks for import behavior, malformed files, path collisions, evidence preservation, and inert recorded commands.
+- Imported both public upstream sample trajectories at the pinned revision, preserving all 6 and 22 messages respectively, and generated comparison reports.
+- Implementation is on `feat/mini-trajectory-import`. The complete suite now has 12 passing tests.
+
+Next deliverable is narrowing the reproduced upstream bug into a focused contribution and adding isolated execution. Live orchestration still requires a supplied model endpoint and spending budget. Subsequent evaluation must measure real models on held-out tasks before making claims about effectiveness.

@@ -1,0 +1,24 @@
+{
+  "trajectory_format": "mini-swe-agent-1.1",
+  "info": {
+    "fixture": "Synthetic format example authored for PatchTrials; no model was called.",
+    "exit_status": "Submitted",
+    "submission": "Example patch omitted from this format fixture.",
+    "model_stats": {"instance_cost": 0.004, "api_calls": 1}
+  },
+  "messages": [
+    {"role": "system", "content": "Inspect the supplied pagination issue."},
+    {"role": "user", "content": "Pagination drops the last item on each page."},
+    {
+      "role": "assistant",
+      "content": "Inspect pagination.py before making a change.",
+      "extra": {"actions": [{"command": "cat pagination.py"}], "cost": 0.004}
+    },
+    {"role": "user", "content": "return items[start:start + size - 1]"},
+    {
+      "role": "exit",
+      "content": "All tests passed.",
+      "extra": {"exit_status": "Submitted", "submission": "Example patch omitted."}
+    }
+  ]
+}
