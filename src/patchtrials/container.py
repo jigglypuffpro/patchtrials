@@ -31,6 +31,7 @@ def run_container(
         raise RuntimeError("Docker CLI is unavailable. This command requires a running Docker engine.")
     ownership = workspace.stat()
     user = f"{ownership.st_uid}:{ownership.st_gid}"
+    workdir = f"/workspace/{workspace.name}"
 
     def control(arguments: list[str]) -> str:
         result = subprocess.run(
@@ -80,7 +81,7 @@ def run_container(
                     "--log-driver",
                     "none",
                     "--workdir",
-                    "/workspace",
+                    workdir,
                     "--user",
                     user,
                     "--env",
@@ -90,7 +91,7 @@ def run_container(
                     *command,
                 ]
             )
-            control(["cp", "--archive", f"{workspace}/.", f"{name}:/workspace"])
+            control(["cp", "--archive", str(workspace), f"{name}:/workspace/"])
             try:
                 subprocess.run(
                     [docker, "start", "--attach", name],
@@ -130,6 +131,7 @@ def run_container(
         "container_name": name,
         "image": image,
         "user": user,
+        "workdir": workdir,
         "command": command,
         "status": status,
         "exit_code": exit_code,
