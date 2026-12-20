@@ -39,5 +39,6 @@ Today's plan advanced to isolated execution after checking the upstream contribu
 - The successful CI run covers 14 unit checks and five Docker integration cases. These exercise the demo entry point, nonzero exit codes, host-file isolation, timeout cleanup, output truncation/network settings, and failed startup. [Verified CI run](https://github.com/jigglypuffpro/patchtrials/actions/runs/50662460440)
 - Local lint, formatting, whitespace checks, and source/wheel builds pass. This Mac has no Docker CLI, so real container verification ran on GitHub-hosted Linux.
 - Updated the README with Docker setup, command syntax, defaults, and execution/reporting limits.
+- Merged the checked trajectory importer and container runner into main alongside the newer remote commit deleting HACKATHONS.md. Repaired references to the deleted file.
 
 Next deliverable is a live model adapter followed by bounded developer/tester/reviewer orchestration. Live model requests still require an available endpoint and a spending decision. A distinct upstream contribution remains open. Subsequent evaluation must measure real models on held-out tasks before making claims about effectiveness.

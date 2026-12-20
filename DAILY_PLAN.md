@@ -28,4 +28,4 @@ The near-term goal is an inspectable coding-agent experiment with independent te
 
 Success measures are one substantive upstream contribution, a reproducible comparison on held-out tasks, and feedback from five developers who try the tool. GitHub stars are tracked as adoption feedback.
 
-Screenshots and browser-based UI repair remain a later milestone after the core experiment works. AICD and Fly Hack-mas have build-window restrictions described in HACKATHONS.md and require appropriately timed separate work.
+Screenshots and browser-based UI repair remain a later milestone after the core experiment works. Hackathon eligibility and build-window restrictions must be checked against organiser rules before any entry.

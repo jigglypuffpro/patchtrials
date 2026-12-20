@@ -75,7 +75,7 @@ Each JSON record has a `patchtrials/1` format identifier, issue, run ID, executi
 
 ## Development
 
-See [the daily plan](DAILY_PLAN.md), [progress](PROGRESS.md), and [hackathon research](HACKATHONS.md).
+See [the daily plan](DAILY_PLAN.md) and [progress](PROGRESS.md).
 
 The first live experiment will compare one coding agent against a developer and independent tester under a shared budget. A reviewer, additional model providers, and screenshot tasks follow measured results. Results will disclose model IDs, task revisions, budgets, environment, failed attempts, and evaluation limits.
 
