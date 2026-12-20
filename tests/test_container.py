@@ -79,7 +79,8 @@ class DockerIntegrationTests(unittest.TestCase):
             script = (
                 "from pathlib import Path; "
                 "p=Path('value.txt'); assert p.read_text() == 'original'; "
-                "p.write_text('changed'); print('container executed'); raise SystemExit(7)"
+                "p.write_text('changed'); Path('generated.txt').write_text('new'); "
+                "print('container executed'); raise SystemExit(7)"
             )
             trace_path = root / "run.json"
             code = main(
@@ -103,6 +104,7 @@ class DockerIntegrationTests(unittest.TestCase):
             self.assertEqual(result["exit_code"], 7)
             self.assertIn("container executed", result["output"])
             self.assertEqual(source.read_text(), "original")
+            self.assertFalse((workspace / "generated.txt").exists())
             self.assertEqual(trace["outcome"], "not_evaluated")
             self.assertTrue((root / "report.html").is_file())
             self.assert_container_removed(result)

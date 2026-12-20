@@ -29,6 +29,8 @@ def run_container(
     docker = shutil.which("docker")
     if docker is None:
         raise RuntimeError("Docker CLI is unavailable. This command requires a running Docker engine.")
+    ownership = workspace.stat()
+    user = f"{ownership.st_uid}:{ownership.st_gid}"
 
     def control(arguments: list[str]) -> str:
         result = subprocess.run(
@@ -79,6 +81,8 @@ def run_container(
                     "none",
                     "--workdir",
                     "/workspace",
+                    "--user",
+                    user,
                     "--env",
                     "PYTHONDONTWRITEBYTECODE=1",
                     "--",
@@ -86,7 +90,7 @@ def run_container(
                     *command,
                 ]
             )
-            control(["cp", f"{workspace}/.", f"{name}:/workspace"])
+            control(["cp", "--archive", f"{workspace}/.", f"{name}:/workspace"])
             try:
                 subprocess.run(
                     [docker, "start", "--attach", name],
@@ -125,6 +129,7 @@ def run_container(
     return {
         "container_name": name,
         "image": image,
+        "user": user,
         "command": command,
         "status": status,
         "exit_code": exit_code,
