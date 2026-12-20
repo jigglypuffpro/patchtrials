@@ -15,8 +15,8 @@ An independent offline reproduction ran DefaultAgent, the existing Deterministic
 
 The result confirms that the step-limit path loses the returned patch on the checked revision. Other error and time-limit paths remain to be exercised. No upstream code was modified during this investigation.
 
-## Proposed contribution scope
+## Existing implementation discovered
 
-Preserve a separately identified partial patch before environment cleanup. Retain the actual unsuccessful exit status. Review the agent/environment protocols and all benchmark callers before selecting the narrowest implementation. A recovery failure should retain the original exit information.
+Authenticated GitHub search on 20 December found an existing open implementation, PR #1073, with opt-in recovery in the SWE-bench runner and preservation of unsuccessful exit status. It addresses the same issue and includes regression coverage and a small Docker experiment. The original issue has no comments. [Existing PR](https://github.com/SWE-agent/mini-swe-agent/pull/1073)
 
-Relevant checks should cover explicit submission, empty diff, step limit after edits, model exception after edits, an unavailable environment, and multi-file changes. The original issue and existing pull requests must be checked again before submitting overlapping work. The contribution is currently at the reproduced-issue stage.
+The independent reproduction remains useful evidence. The contribution direction is now to inspect that PR for a concrete uncovered case or select another unmet issue. PatchTrials development has advanced to its own container execution backend. Any future upstream submission should identify the distinct issue it addresses and credit the original reporter and existing implementation.

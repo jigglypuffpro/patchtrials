@@ -2,7 +2,7 @@
 
 Compare coding-agent runs with patches, agent messages, test evidence, and a portable HTML report.
 
-The first release provides an offline scripted demonstration, a mini-SWE-agent trajectory importer, and a versioned trace reader. The demonstration executes real Python tests in temporary directories. Agent decisions and candidate patches are predetermined, so its outcomes illustrate the workflow. Live model orchestration is scheduled in the development plan.
+The current version provides an offline scripted demonstration, a mini-SWE-agent trajectory importer, a Docker execution backend, and a versioned trace reader. The demonstration executes real Python tests in temporary directories or copied container workspaces. Agent decisions and candidate patches are predetermined, so its outcomes illustrate the workflow. Live model orchestration is scheduled in the development plan.
 
 ## Try it
 
@@ -32,19 +32,46 @@ Replace the example path with your recorded `.traj.json` file. The included exam
 
 The importer reads and displays recorded commands. It executes no commands or model calls. `Submitted` is retained as the agent exit status, while the test outcome stays `not_evaluated`. Costs come only from recorded `info.model_stats.instance_cost`; absent costs, elapsed time, and verified test counts remain unknown. Use `--run-id` and `--issue` to override the filename-derived run ID and the first user message used as issue context.
 
+## Run in Docker
+
+With a running Docker engine, pull the fixture image and run the existing demo through the container backend.
+
+```sh
+docker pull python:3.12-slim
+uv run patchtrials demo --backend docker --output runs/docker-demo
+```
+
+Each test command receives a fresh copy of the fixture workspace in a disposable container. The scripted agent decisions remain the same. JSON artifacts contain the command output, exit status, timeout state, elapsed time, and cleanup result.
+
+For another workspace, supply an explicit command. Put `--command` last so its remaining arguments reach the container process.
+
+```sh
+uv run patchtrials run-container examples --output runs/command.json --html runs/command.html --timeout 15 --command python --version
+```
+
+Use `--image` to select a pre-pulled image with your task's dependencies. Runner defaults are `--network none`, one CPU, 512 MiB memory, 128 processes, dropped capabilities, and `no-new-privileges`. The process uses the source workspace owner's numeric UID/GID, and `docker cp --archive` preserves file ownership in its copy. Host directories are not mounted. Containers are forcibly removed after success, failure, or timeout. A cleanup failure is retained in the result.
+
+Reports retain the first 64 KiB of combined command output and mark truncation. The command timeout covers attached execution; create, copy, inspect, and removal each have a separate 30-second control timeout. Temporary output files can grow until execution ends. Generic command records retain `not_evaluated` as their correctness outcome. The CLI returns the command's exit code, 124 for timeout, or 2 for an infrastructure/cleanup failure.
+
 ## Check the implementation
 
 ```sh
 uv run python -m unittest discover -s tests -v
 ```
 
-Checks cover the installed CLI workflow, test execution, trajectory import, trace validation, unknown costs, and HTML escaping. Runtime code uses only the Python standard library.
+Real Docker integration tests can be enabled after pulling the image.
+
+```sh
+PATCHTRIALS_DOCKER_TESTS=1 uv run python -m unittest discover -s tests -p test_container.py -v
+```
+
+Checks cover the installed CLI workflow, test execution, trajectory import, trace validation, unknown costs, and HTML escaping. GitHub Actions also exercises the Docker backend. Runtime code uses only the Python standard library.
 
 ## Run records
 
 Each JSON record has a `patchtrials/1` format identifier, issue, run ID, execution kind, outcome, model cost, duration, and ordered events. An optional `agent_exit` records the agent's termination status. Each event contains `agent`, `kind`, `message`, and `artifact` strings. Missing cost and duration are displayed as unknown. An outcome records the producer's declaration and must be interpreted alongside its test evidence.
 
-`compare` reads records and renders their contents as escaped text. It performs no model requests or command execution. `demo` executes only the bundled fixture using Python's unittest runner. Temporary working directories provide filesystem separation for that fixture. A container execution backend for external repository code is planned.
+`compare` reads records and renders their contents as escaped text. It performs no model requests or command execution. `demo` executes the bundled fixture using Python's unittest runner, either locally or in Docker. `run-container` executes the supplied command and preserves its result as a trace.
 
 ## Development
 

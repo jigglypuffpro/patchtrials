@@ -28,4 +28,16 @@ Today's plan was to advance recorded mini-SWE-agent trajectory import, originall
 - Imported both public upstream sample trajectories at the pinned revision, preserving all 6 and 22 messages respectively, and generated comparison reports.
 - Implementation is on `feat/mini-trajectory-import`. The complete suite now has 12 passing tests.
 
-Next deliverable is narrowing the reproduced upstream bug into a focused contribution and adding isolated execution. Live orchestration still requires a supplied model endpoint and spending budget. Subsequent evaluation must measure real models on held-out tasks before making claims about effectiveness.
+### Further development requested on 20 December
+
+Today's plan advanced to isolated execution after checking the upstream contribution. Issue #1062 already has open PR #1073 covering recovery, so UPSTREAM.md now records the overlap and the need for a distinct contribution.
+
+- Added `run-container` and `demo --backend docker` through the normal CLI.
+- Each command uses a copied workspace, the source owner's numeric UID/GID, a pre-pulled image, and bounded execution. Captured results include output, actual exit code, timeout, truncation, cleanup errors, and elapsed time.
+- Added a GitHub Actions workflow with Python 3.11 and 3.14 unit jobs plus a Python 3.12 Docker integration job.
+- Real Docker testing exposed copied-file and directory ownership problems. Corrected both and verified updates to existing files and creation of new files while preserving the host workspace.
+- The successful CI run covers 14 unit checks and five Docker integration cases. These exercise the demo entry point, nonzero exit codes, host-file isolation, timeout cleanup, output truncation/network settings, and failed startup. [Verified CI run](https://github.com/jigglypuffpro/patchtrials/actions/runs/50662460440)
+- Local lint, formatting, whitespace checks, and source/wheel builds pass. This Mac has no Docker CLI, so real container verification ran on GitHub-hosted Linux.
+- Updated the README with Docker setup, command syntax, defaults, and execution/reporting limits.
+
+Next deliverable is a live model adapter followed by bounded developer/tester/reviewer orchestration. Live model requests still require an available endpoint and a spending decision. A distinct upstream contribution remains open. Subsequent evaluation must measure real models on held-out tasks before making claims about effectiveness.
