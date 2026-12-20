@@ -2,7 +2,7 @@
 
 Compare coding-agent runs with patches, agent messages, test evidence, and a portable HTML report.
 
-The current version provides an offline scripted demonstration, a mini-SWE-agent trajectory importer, a Docker execution backend, and a versioned trace reader. The demonstration executes real Python tests in temporary directories or copied container workspaces. Agent decisions and candidate patches are predetermined, so its outcomes illustrate the workflow. Live model orchestration is scheduled in the development plan.
+The current version provides an offline scripted demonstration, a mini-SWE-agent trajectory importer, a Docker execution backend, a bounded chat API client, and a versioned trace reader. The demonstration executes real Python tests in temporary directories or copied container workspaces. Agent decisions and candidate patches are predetermined, so its outcomes illustrate the workflow. Live model orchestration is scheduled in the development plan.
 
 ## Try it
 
@@ -53,6 +53,25 @@ Use `--image` to select a pre-pulled image with your task's dependencies. Runner
 
 Reports retain the first 64 KiB of combined command output and mark truncation. The command timeout covers attached execution; create, copy, inspect, and removal each have a separate 30-second control timeout. Temporary output files can grow until execution ends. Generic command records retain `not_evaluated` as their correctness outcome. The CLI returns the command's exit code, 124 for timeout, or 2 for an infrastructure/cleanup failure.
 
+## Record a model response
+
+`model-request` sends one non-streaming request to a configured Chat Completions endpoint and saves its response as a trace. Set `PATCHTRIALS_API_KEY` in your environment if your endpoint requires authentication. Use `--api-key-env` to choose another environment variable.
+
+```sh
+uv run patchtrials model-request \
+  --base-url "$PATCHTRIALS_BASE_URL" --model "$PATCHTRIALS_MODEL" \
+  --prompt-file issue.txt --max-output-tokens 512 --timeout 30 \
+  --output runs/response.json --html runs/response.html
+```
+
+The base URL is the API root, such as your provider's `/v1` endpoint. The client appends `/chat/completions` and sends `max_completion_tokens`. Your endpoint must support those fields. Use HTTPS for remote providers. The CLI permits one HTTP attempt, with no automatic retry. `--timeout` bounds socket operations, and responses are limited to 1 MiB. A timeout does not guarantee that the provider stopped generating or billing.
+
+The Python `patchtrials.model.ChatClient` also supports message lists, tool definitions, and a shared `max_calls` limit across concurrent calls on that client. Failed HTTP attempts count toward the limit. Tool calls are recorded for later orchestration. No tools are executed by this command.
+
+Traces preserve requested and returned model IDs, response/request IDs when available, finish reason, and provider-reported token usage. Missing usage and monetary cost remain unknown. Output-token and call limits do not establish a dollar budget. API credentials are supplied only in the request header and are not added to trace metadata. Prompts and responses are recorded, so review them before sharing traces.
+
+HTTP behavior is tested with a local fixture server. Compatibility with a real provider and model performance have not yet been evaluated. A live run requires an endpoint, model choice, and an approved spending budget.
+
 ## Check the implementation
 
 ```sh
@@ -65,13 +84,13 @@ Real Docker integration tests can be enabled after pulling the image.
 PATCHTRIALS_DOCKER_TESTS=1 uv run python -m unittest discover -s tests -p test_container.py -v
 ```
 
-Checks cover the installed CLI workflow, test execution, trajectory import, trace validation, unknown costs, and HTML escaping. GitHub Actions also exercises the Docker backend. Runtime code uses only the Python standard library.
+Checks cover the installed CLI workflow, test execution, trajectory import, trace validation, unknown costs, HTML escaping, and actual HTTP requests against a local fixture server. Model-client cases include concurrent call limits, error accounting, redirects, timeout, malformed replies, tool calls, and usage preservation. GitHub Actions also exercises the Docker backend. Runtime code uses only the Python standard library.
 
 ## Run records
 
 Each JSON record has a `patchtrials/1` format identifier, issue, run ID, execution kind, outcome, model cost, duration, and ordered events. An optional `agent_exit` records the agent's termination status. Each event contains `agent`, `kind`, `message`, and `artifact` strings. Missing cost and duration are displayed as unknown. An outcome records the producer's declaration and must be interpreted alongside its test evidence.
 
-`compare` reads records and renders their contents as escaped text. It performs no model requests or command execution. `demo` executes the bundled fixture using Python's unittest runner, either locally or in Docker. `run-container` executes the supplied command and preserves its result as a trace.
+`compare` reads records and renders their contents as escaped text. It performs no model requests or command execution. `demo` executes the bundled fixture using Python's unittest runner, either locally or in Docker. `run-container` executes the supplied command and preserves its result as a trace. `model-request` records a model response with correctness left `not_evaluated`.
 
 ## Development
 

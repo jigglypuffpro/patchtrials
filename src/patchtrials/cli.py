@@ -1,11 +1,13 @@
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 from patchtrials.container import execution_trace, run_container
 from patchtrials.demo import generate
 from patchtrials.mini import import_trajectory
+from patchtrials.model import ChatClient, model_trace
 from patchtrials.report import summary, write_report
 from patchtrials.trace import load, save
 
@@ -34,8 +36,41 @@ def main(argv: list[str] | None = None) -> int:
     runner.add_argument("--output", type=Path, required=True)
     runner.add_argument("--html", type=Path)
     runner.add_argument("--command", dest="arguments", nargs=argparse.REMAINDER, required=True)
+    model = commands.add_parser("model-request", help="Request one response from a configured chat endpoint")
+    model.add_argument("--base-url", required=True)
+    model.add_argument("--model", required=True)
+    model.add_argument("--prompt-file", type=Path, required=True)
+    model.add_argument("--api-key-env", default="PATCHTRIALS_API_KEY")
+    model.add_argument("--max-output-tokens", type=int, default=512)
+    model.add_argument("--timeout", type=float, default=30)
+    model.add_argument("--output", type=Path, required=True)
+    model.add_argument("--html", type=Path)
     args = parser.parse_args(argv)
     try:
+        if args.command == "model-request":
+            paths = [args.prompt_file.resolve(), args.output.resolve()]
+            if args.html:
+                paths.append(args.html.resolve())
+            if len(set(paths)) != len(paths):
+                raise ValueError("Prompt, output, and HTML paths must be different")
+            prompt = args.prompt_file.read_text(encoding="utf-8")
+            if not prompt.strip():
+                raise ValueError("Prompt file must contain text")
+            client = ChatClient(
+                args.base_url,
+                args.model,
+                api_key=os.environ.get(args.api_key_env),
+                max_calls=1,
+                max_output_tokens=args.max_output_tokens,
+                timeout=args.timeout,
+            )
+            result = client.complete([{"role": "user", "content": prompt}])
+            trace = model_trace(prompt, result)
+            save(trace, args.output)
+            if args.html:
+                write_report([trace], args.html)
+            print(f"Model response saved to {args.output}. Correctness remains unevaluated.")
+            return 0
         if args.command == "run-container":
             if args.html and args.output.resolve() == args.html.resolve():
                 raise ValueError("Output and HTML paths must be different")

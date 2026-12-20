@@ -42,3 +42,14 @@ Today's plan advanced to isolated execution after checking the upstream contribu
 - Merged the checked trajectory importer and container runner into main alongside the newer remote commit deleting HACKATHONS.md. Repaired references to the deleted file.
 
 Next deliverable is a live model adapter followed by bounded developer/tester/reviewer orchestration. Live model requests still require an available endpoint and a spending decision. A distinct upstream contribution remains open. Subsequent evaluation must measure real models on held-out tasks before making claims about effectiveness.
+
+## 21 December 2026
+
+Advanced the model adapter milestone after the importer and container runner were completed early.
+
+- Added a standard-library Chat Completions client and `model-request` CLI. Requests use explicit endpoint/model configuration, environment-supplied credentials, one attempt through the CLI, configurable output tokens, socket timeouts, and a 1 MiB response limit.
+- Shared client call limits are synchronized across concurrent callers. HTTP failures and timeouts consume an attempt. Redirects are rejected and provider error bodies are omitted from diagnostics.
+- Recorded assistant messages, tool-call data, requested/returned model IDs, response/request IDs, finish reason, and provider-reported usage in the existing JSON/HTML workflow. Tool calls remain recorded data. Correctness is unevaluated and monetary cost stays unknown without provider pricing.
+- Added nine HTTP contract tests using an actual local fixture server. The full local suite passes 23 tests, with five Docker integration tests reserved for GitHub-hosted Linux. Lint, formatting, and source/wheel builds pass.
+- Changed the existing device-local automation to hourly catch-up checks through 7 January. A locked, atomic daily ledger skips completed dates, prevents overlapping work across dates, and allows stale-lease recovery. Verified concurrent claims, token enforcement, terminal completion, release, and restart behavior against a temporary ledger.
+- No external model request or paid API call was made. Real-provider compatibility, monetary budget accounting, and live model evaluation remain pending endpoint and spending configuration. The adapter is ready for the independent tester and bounded orchestration milestones.

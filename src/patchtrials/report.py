@@ -29,7 +29,7 @@ def summary(trace: dict) -> dict:
         "duration_seconds": trace.get("duration_seconds"),
         "test_runs": (
             None
-            if trace["execution"] in {"imported_trajectory", "container_command"}
+            if trace["execution"] in {"imported_trajectory", "container_command", "model_request"}
             else sum(event["kind"] == "test" for event in trace["events"])
         ),
         "messages": len(trace["events"]),
@@ -88,6 +88,11 @@ def render(traces: list[dict]) -> str:
         notice += (
             '<p class="notice">Container command results include exit status, output and cleanup evidence. '
             "Correctness remains unevaluated until an independent evaluator checks the result.</p>"
+        )
+    if any(trace["execution"] == "model_request" for trace in traces):
+        notice += (
+            '<p class="notice">Model responses include provider-reported usage when available. '
+            "Monetary cost remains unknown, and correctness requires independent evaluation.</p>"
         )
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'

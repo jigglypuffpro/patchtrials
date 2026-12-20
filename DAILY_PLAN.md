@@ -1,6 +1,6 @@
 # Daily development plan
 
-Start date 20 December 2026. Timezone Asia/Kolkata. Daily check-in defaults to 10 AM IST. Dates are targets, with completed work and blockers recorded in PROGRESS.md. Each day's work starts by inspecting the actual repository state.
+Start date 20 December 2026. Timezone Asia/Kolkata. Device-local catch-up checks run hourly through 7 January 2027 while Codex and this device are available. Each check skips completed dates, avoids concurrent work, and retries unfinished work after connectivity returns. Dates are targets, with completed work and blockers recorded in PROGRESS.md. Each day's work starts by inspecting the actual repository state.
 
 The near-term goal is an inspectable coding-agent experiment with independent test evidence, reproducible traces, and a usable report. Future AGI Hacks is the provisional submission target. Live model experiments depend on an available model endpoint and an explicit spending budget. GitHub publishing depends on connected access and a confirmed repository destination.
 
@@ -10,7 +10,7 @@ The near-term goal is an inspectable coding-agent experiment with independent te
 | 21 Dec | Import recorded mini-SWE-agent trajectories, preserving raw messages and distinguishing termination from verified correctness. Completed early on 20 December. | Public fixture import and malformed-input checks. |
 | 22 Dec | Review the existing recovery PR #1073 or select another unmet issue. Prepare a focused contribution after checking overlap. | Reproduction, compatibility checks, reviewable diff for a distinct issue. |
 | 23 Dec | Build a container execution backend for external task repositories, with command timeouts and workspace cleanup. Completed early on 20 December. | Real Docker fixture runs, expected exit codes, host-file isolation, and cleanup verified in CI. |
-| 24 Dec | Add one live model adapter and explicit call/cost limits. | A recorded live run if credentials and budget are supplied. |
+| 24 Dec | Add one model adapter with call/output limits and usage recording. Implementation completed early on 21 December. Live-provider validation and monetary budget accounting remain pending. | Local HTTP contract checks. A recorded live run requires credentials, provider pricing, and an approved budget. |
 | 25 Dec | Add independent tester role. Freeze test artifacts across original and repaired revisions. | Recorded failure on original, result on candidate, unchanged test artifacts. |
 | 26 Dec | Build coordinator and structured agent messages. | End-to-end developer–tester handoff with bounded retries. |
 | 27 Dec | Add reviewer decisions grounded in patch and test results. | Accepted, revision-requested, exhausted, and failed run cases. |
