@@ -25,22 +25,20 @@ class ContainerInputTests(unittest.TestCase):
     def test_cli_routes_arguments_to_runner_validation(self):
         with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stderr(io.StringIO()) as error:
             root = Path(directory)
-            self.assertEqual(
-                main(
-                    [
-                        "run-container",
-                        str(root),
-                        "--output",
-                        str(root / "result.json"),
-                        "--timeout",
-                        "0",
-                        "--command",
-                        "python",
-                        "--version",
-                    ]
-                ),
-                2,
+            code = main(
+                [
+                    "run-container",
+                    str(root),
+                    "--output",
+                    str(root / "result.json"),
+                    "--timeout",
+                    "0",
+                    "--command",
+                    "python",
+                    "--version",
+                ]
             )
+            self.assertEqual(code, 2)
             self.assertIn("Timeout must be a positive finite number", error.getvalue())
             self.assertFalse((root / "result.json").exists())
 
@@ -84,25 +82,23 @@ class DockerIntegrationTests(unittest.TestCase):
                 "p.write_text('changed'); print('container executed'); raise SystemExit(7)"
             )
             trace_path = root / "run.json"
-            self.assertEqual(
-                main(
-                    [
-                        "run-container",
-                        str(workspace),
-                        "--output",
-                        str(trace_path),
-                        "--html",
-                        str(root / "report.html"),
-                        "--command",
-                        "python",
-                        "-c",
-                        script,
-                    ]
-                ),
-                7,
+            code = main(
+                [
+                    "run-container",
+                    str(workspace),
+                    "--output",
+                    str(trace_path),
+                    "--html",
+                    str(root / "report.html"),
+                    "--command",
+                    "python",
+                    "-c",
+                    script,
+                ]
             )
             trace = load(trace_path)
             result = trace["execution_result"]
+            self.assertEqual(code, 7, result)
             self.assertEqual(result["status"], "completed")
             self.assertEqual(result["exit_code"], 7)
             self.assertIn("container executed", result["output"])
