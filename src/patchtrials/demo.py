@@ -55,6 +55,8 @@ def event(agent: str, kind: str, message: str, artifact: str = "") -> dict:
 def run_tests(workspace: Path, agent: str, backend: str = "local") -> tuple[dict, bool]:
     if backend == "docker":
         result = run_container(workspace, ["python", "-m", "unittest", "discover", "-v"], timeout=15)
+        if result["error"] or result["cleanup_error"] or result["status"] != "completed":
+            raise RuntimeError(f"Docker test execution failed: {json.dumps(result)}")
         passed = (
             result["status"] == "completed"
             and result["exit_code"] == 0
