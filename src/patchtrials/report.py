@@ -24,9 +24,14 @@ def summary(trace: dict) -> dict:
         "run_id": trace["run_id"],
         "execution": trace["execution"],
         "outcome": trace["outcome"],
+        "agent_exit": trace.get("agent_exit"),
         "cost_usd": trace.get("cost_usd"),
         "duration_seconds": trace.get("duration_seconds"),
-        "test_runs": sum(event["kind"] == "test" for event in trace["events"]),
+        "test_runs": (
+            None
+            if trace["execution"] in {"imported_trajectory", "container_command"}
+            else sum(event["kind"] == "test" for event in trace["events"])
+        ),
         "messages": len(trace["events"]),
     }
 
@@ -45,11 +50,14 @@ def render(traces: list[dict]) -> str:
         info = summary(trace)
         name = escape(info["run_id"])
         outcome = escape(info["outcome"])
+        agent_exit = escape(info["agent_exit"] or "Unknown")
+        test_runs = "Unknown" if info["test_runs"] is None else str(info["test_runs"])
         rows.append(
             f"<tr><td>{name}</td><td>{escape(info['execution'])}</td>"
             f'<td class="{outcome}">{outcome}</td>'
+            f"<td>{agent_exit}</td>"
             f"<td>{metric(info['cost_usd'], money=True)}</td>"
-            f"<td>{metric(info['duration_seconds'])}</td><td>{info['test_runs']}</td></tr>"
+            f"<td>{metric(info['duration_seconds'])}</td><td>{test_runs}</td></tr>"
         )
         events = []
         for item in trace["events"]:
@@ -70,6 +78,17 @@ def render(traces: list[dict]) -> str:
             "Tests execute locally. These results illustrate the reporting workflow and do not measure LLM performance "
             "or establish an advantage for multiple agents.</p>"
         )
+    if any(trace["execution"] == "imported_trajectory" for trace in traces):
+        notice += (
+            '<p class="notice">Imported messages are recorded evidence. Agent exit status describes '
+            "how the run ended. Test correctness remains unevaluated, and test counts and elapsed time "
+            "remain unknown. Recorded commands are displayed as text.</p>"
+        )
+    if any(trace["execution"] == "container_command" for trace in traces):
+        notice += (
+            '<p class="notice">Container command results include exit status, output and cleanup evidence. '
+            "Correctness remains unevaluated until an independent evaluator checks the result.</p>"
+        )
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -79,7 +98,7 @@ def render(traces: list[dict]) -> str:
         "<p>Inspect patches, feedback, and test execution in one report.</p></header>"
         f'{notice}<h2>Results</h2><p class="meta">Outcomes are recorded by the run producer. '
         "A passed suite covers its tested behavior. Missing cost and timing stay unknown.</p>"
-        "<table><thead><tr><th>Run</th><th>Execution</th><th>Outcome</th><th>Model cost</th>"
+        "<table><thead><tr><th>Run</th><th>Execution</th><th>Outcome</th><th>Agent exit</th><th>Model cost</th>"
         f"<th>Elapsed</th><th>Test runs</th></tr></thead><tbody>{''.join(rows)}</tbody></table>"
         f"{''.join(timelines)}</body></html>"
     )

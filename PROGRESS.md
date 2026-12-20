@@ -17,4 +17,27 @@ Completed work
 - Built the source distribution and wheel, and verified in the browser that the HTML comparison renders and its patch-evidence disclosure opens.
 - Created the public jigglypuffpro/patchtrials repository with the user's authorization and uploaded the local commit history to main. The origin remote points to https://github.com/jigglypuffpro/patchtrials.git. Authenticated Git push works through the existing credential helper. Verified the README through the GitHub connection and ran the demo from a fresh public clone.
 
-Next deliverable is recorded mini-SWE-agent trajectory import, followed by live model integration and bounded team orchestration. Subsequent evaluation must measure real models on held-out tasks before making claims about effectiveness.
+### Scheduled development increment
+
+Today's plan was to advance recorded mini-SWE-agent trajectory import, originally targeted for 21 December. Preserve message evidence, distinguish agent termination from test correctness, and verify malformed input through the CLI.
+
+- Added `patchtrials import-mini` for mini-swe-agent-1.1 objects, objects with a messages list and no format marker, and legacy lists.
+- Retained each full source message as a JSON artifact and kept source metadata. Multimodal content and response-style tool records survive import.
+- Displayed agent termination separately from the unevaluated outcome. Missing costs, elapsed time, and verified test counts stay unknown.
+- Added a synthetic example with explicit provenance and five regression checks for import behavior, malformed files, path collisions, evidence preservation, and inert recorded commands.
+- Imported both public upstream sample trajectories at the pinned revision, preserving all 6 and 22 messages respectively, and generated comparison reports.
+- Implementation is on `feat/mini-trajectory-import`. The complete suite now has 12 passing tests.
+
+### Further development requested on 20 December
+
+Today's plan advanced to isolated execution after checking the upstream contribution. Issue #1062 already has open PR #1073 covering recovery, so UPSTREAM.md now records the overlap and the need for a distinct contribution.
+
+- Added `run-container` and `demo --backend docker` through the normal CLI.
+- Each command uses a copied workspace, the source owner's numeric UID/GID, a pre-pulled image, and bounded execution. Captured results include output, actual exit code, timeout, truncation, cleanup errors, and elapsed time.
+- Added a GitHub Actions workflow with Python 3.11 and 3.14 unit jobs plus a Python 3.12 Docker integration job.
+- Real Docker testing exposed copied-file and directory ownership problems. Corrected both and verified updates to existing files and creation of new files while preserving the host workspace.
+- The successful CI run covers 14 unit checks and five Docker integration cases. These exercise the demo entry point, nonzero exit codes, host-file isolation, timeout cleanup, output truncation/network settings, and failed startup. [Verified CI run](https://github.com/jigglypuffpro/patchtrials/actions/runs/50662460440)
+- Local lint, formatting, whitespace checks, and source/wheel builds pass. This Mac has no Docker CLI, so real container verification ran on GitHub-hosted Linux.
+- Updated the README with Docker setup, command syntax, defaults, and execution/reporting limits.
+
+Next deliverable is a live model adapter followed by bounded developer/tester/reviewer orchestration. Live model requests still require an available endpoint and a spending decision. A distinct upstream contribution remains open. Subsequent evaluation must measure real models on held-out tasks before making claims about effectiveness.

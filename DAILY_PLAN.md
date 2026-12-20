@@ -7,9 +7,9 @@ The near-term goal is an inspectable coding-agent experiment with independent te
 | Date | Work | Completion evidence |
 | --- | --- | --- |
 | 20 Dec | Create CLI, run schema, offline fixture, HTML comparison, tests, Git repository, and event shortlist. Inspect an upstream bug. | Runnable local demo, passing checks, saved daily plan. |
-| 21 Dec | Import recorded mini-SWE-agent trajectories, preserving raw messages and distinguishing termination from verified correctness. | Public fixture import and malformed-input checks. |
-| 22 Dec | Reproduce and narrow an upstream issue against a pinned revision. Prepare a focused fix if the issue remains available. | Reproduction, compatibility checks, reviewable diff. |
-| 23 Dec | Build a container execution backend for external task repositories, with command timeouts and workspace cleanup. | Fixture runs with expected exit codes and cleanup verified. |
+| 21 Dec | Import recorded mini-SWE-agent trajectories, preserving raw messages and distinguishing termination from verified correctness. Completed early on 20 December. | Public fixture import and malformed-input checks. |
+| 22 Dec | Review the existing recovery PR #1073 or select another unmet issue. Prepare a focused contribution after checking overlap. | Reproduction, compatibility checks, reviewable diff for a distinct issue. |
+| 23 Dec | Build a container execution backend for external task repositories, with command timeouts and workspace cleanup. Completed early on 20 December. | Real Docker fixture runs, expected exit codes, host-file isolation, and cleanup verified in CI. |
 | 24 Dec | Add one live model adapter and explicit call/cost limits. | A recorded live run if credentials and budget are supplied. |
 | 25 Dec | Add independent tester role. Freeze test artifacts across original and repaired revisions. | Recorded failure on original, result on candidate, unchanged test artifacts. |
 | 26 Dec | Build coordinator and structured agent messages. | End-to-end developer–tester handoff with bounded retries. |

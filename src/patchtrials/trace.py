@@ -17,6 +17,8 @@ def validate(trace: dict) -> dict:
             raise ValueError(f"{field} must be a nonempty string")
     if not isinstance(trace.get("outcome"), str) or trace["outcome"] not in OUTCOMES:
         raise ValueError("outcome must be passed, failed, or not_evaluated")
+    if trace.get("agent_exit") is not None and not isinstance(trace["agent_exit"], str):
+        raise ValueError("agent_exit must be null or a string")
     events = trace.get("events")
     if not isinstance(events, list):
         raise ValueError("events must be a list")
