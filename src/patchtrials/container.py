@@ -4,6 +4,7 @@ import json
 import math
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import time
 import uuid
@@ -49,9 +50,10 @@ def run_container(
     user = f"{ownership.st_uid}:{ownership.st_gid}"
     workdir = f"/workspace/{workspace.name}"
 
-    def control(arguments: list[str]) -> str:
+    def control(arguments: list[str], *, stdin=None) -> str:
         result = subprocess.run(
             [docker, *arguments],
+            stdin=stdin,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -109,8 +111,25 @@ def run_container(
             )
             control(["cp", "--archive", str(workspace), f"{name}:/workspace/"])
             if trusted_suite is not None:
-                # Without --archive, Docker assigns root ownership at the destination.
-                control(["cp", str(trusted_suite), f"{name}:/patchtrials-evaluator"])
+                # Explicit archive ownership avoids inheriting Config.User on copy.
+                with tempfile.TemporaryFile() as archive_file:
+                    with tarfile.open(fileobj=archive_file, mode="w") as archive:
+                        for path in [trusted_suite, *sorted(trusted_suite.rglob("*"))]:
+                            relative = path.relative_to(trusted_suite).as_posix()
+                            name_in_archive = "patchtrials-evaluator" + (
+                                "/" + relative if relative != "." else ""
+                            )
+                            info = archive.gettarinfo(str(path), arcname=name_in_archive)
+                            info.uid = info.gid = 0
+                            info.uname = info.gname = "root"
+                            info.mode = 0o755 if path.is_dir() else 0o644
+                            if path.is_file():
+                                with path.open("rb") as source:
+                                    archive.addfile(info, source)
+                            else:
+                                archive.addfile(info)
+                    archive_file.seek(0)
+                    control(["cp", "--archive", "-", f"{name}:/"], stdin=archive_file)
             try:
                 subprocess.run(
                     [docker, "start", "--attach", name],
