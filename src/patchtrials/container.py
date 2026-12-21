@@ -111,7 +111,8 @@ def run_container(
             )
             control(["cp", "--archive", str(workspace), f"{name}:/workspace/"])
             if trusted_suite is not None:
-                # Explicit archive ownership avoids inheriting Config.User on copy.
+                # Tar headers assign root ownership. On current engines --archive
+                # applies Config.User instead, so omit it for this protected copy.
                 with tempfile.TemporaryFile() as archive_file:
                     with tarfile.open(fileobj=archive_file, mode="w") as archive:
                         for path in [trusted_suite, *sorted(trusted_suite.rglob("*"))]:
@@ -129,7 +130,7 @@ def run_container(
                             else:
                                 archive.addfile(info)
                     archive_file.seek(0)
-                    control(["cp", "--archive", "-", f"{name}:/"], stdin=archive_file)
+                    control(["cp", "-", f"{name}:/"], stdin=archive_file)
             try:
                 subprocess.run(
                     [docker, "start", "--attach", name],
