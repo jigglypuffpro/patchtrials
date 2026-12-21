@@ -6,6 +6,7 @@ from pathlib import Path
 
 from patchtrials.container import execution_trace, run_container
 from patchtrials.demo import generate
+from patchtrials.evaluate import evaluate_python
 from patchtrials.mini import import_trajectory
 from patchtrials.model import ChatClient, model_trace
 from patchtrials.report import summary, write_report
@@ -45,8 +46,33 @@ def main(argv: list[str] | None = None) -> int:
     model.add_argument("--timeout", type=float, default=30)
     model.add_argument("--output", type=Path, required=True)
     model.add_argument("--html", type=Path)
+    evaluator = commands.add_parser(
+        "evaluate-python", help="Check two revisions against independent frozen unittest files"
+    )
+    evaluator.add_argument("original", type=Path)
+    evaluator.add_argument("candidate", type=Path)
+    evaluator.add_argument("tests", type=Path)
+    evaluator.add_argument("--image", default="python:3.12-slim")
+    evaluator.add_argument("--timeout", type=float, default=30)
+    evaluator.add_argument("--output", type=Path, required=True)
+    evaluator.add_argument("--html", type=Path)
     args = parser.parse_args(argv)
     try:
+        if args.command == "evaluate-python":
+            inputs = [path.resolve() for path in (args.original, args.candidate, args.tests)]
+            outputs = [args.output.resolve()] + ([args.html.resolve()] if args.html else [])
+            if len(set(outputs)) != len(outputs) or any(
+                output.is_relative_to(source) for output in outputs for source in inputs
+            ):
+                raise ValueError("Evaluation outputs must be distinct and outside all input directories")
+            trace = evaluate_python(
+                args.original, args.candidate, args.tests, image=args.image, timeout=args.timeout
+            )
+            save(trace, args.output)
+            if args.html:
+                write_report([trace], args.html)
+            print(f"Frozen-suite evaluation: {trace['outcome']}. Trace: {args.output}")
+            return {"passed": 0, "failed": 1, "not_evaluated": 2}[trace["outcome"]]
         if args.command == "model-request":
             paths = [args.prompt_file.resolve(), args.output.resolve()]
             if args.html:

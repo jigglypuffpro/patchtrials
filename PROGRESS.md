@@ -54,3 +54,15 @@ Advanced the model adapter milestone after the importer and container runner wer
 - GitHub Actions passed on Python 3.11 and 3.14, and its Python 3.12 Docker job passed all five real container cases. This verifies 28 distinct test cases across the jobs. [Verified CI run](https://github.com/jigglypuffpro/patchtrials/actions/runs/50684376600)
 - Changed the existing device-local automation to hourly catch-up checks through 7 January. A locked, atomic daily ledger skips completed dates, prevents overlapping work across dates, and allows stale-lease recovery. Verified concurrent claims, token enforcement, terminal completion, release, and restart behavior against a temporary ledger.
 - No external model request or paid API call was made. Real-provider compatibility, monetary budget accounting, and live model evaluation remain pending endpoint and spending configuration. The adapter is ready for the independent tester and bounded orchestration milestones.
+
+## 22 December 2026
+
+Advanced independent test evaluation, using the existing isolated executor and the completed model adapter as foundations for later agent handoffs.
+
+- Added `evaluate-python` to run original and candidate Python projects against separately supplied unittest files. Snapshots and SHA-256 source/test manifests preserve the evaluated inputs. Both revisions are captured before either executes.
+- Copied the suite and trusted runner into a separate root-owned container directory, with non-writable permissions for the candidate user. The project copy remains separate. Isolated Python execution disables bytecode writes. Symlinks and special input files are rejected.
+- A pass requires a reproduced assertion failure on the original, identical ordered test IDs, frozen test manifests before/after both runs, and a passing candidate. Empty, skipped, expected-failure, truncated, timed-out, inconsistent, and infrastructure-failed evaluations remain unevaluated. Candidate failures stay visible in JSON/HTML evidence.
+- Added a runnable `examples/python-repair` fixture, CLI exit statuses, HTML guidance, five local protocol checks, and two real-Docker integration cases for evaluation, suite protection, host-file preservation, and cleanup.
+- The full local suite passes 28 tests, with seven Docker cases enabled in GitHub Actions. Lint, formatting, and package-build checks are included in local verification. This Mac still has no Docker engine, so container evidence comes from Linux CI.
+- Rechecked all five previously cited hackathon organiser pages. No material deadline or build-window changes were found. The provisional Future AGI target still requires its evaluation/guard/observation integration. No registration or external message was submitted.
+- This evaluator assumes cooperative candidate code because imports and tests share a Python process. It establishes evidence for the supplied suite. Model-generated test proposals, bounded developer/tester/reviewer handoffs, real-provider validation, and the distinct upstream contribution remain unfinished.

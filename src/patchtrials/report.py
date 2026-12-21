@@ -94,6 +94,12 @@ def render(traces: list[dict]) -> str:
             '<p class="notice">Model responses include provider-reported usage when available. '
             "Monetary cost remains unknown, and correctness requires independent evaluation.</p>"
         )
+    if any(trace["execution"] == "frozen_python_evaluation" for trace in traces):
+        notice += (
+            '<p class="notice">Frozen-suite evaluation uses separately supplied unittest files. '
+            "A pass requires an assertion failure on the original and the same test IDs passing on the candidate. "
+            "This result covers the supplied tests and assumes cooperative candidate code.</p>"
+        )
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'

@@ -15,7 +15,12 @@ OUTPUT_LIMIT = 64 * 1024
 
 
 def run_container(
-    workspace: Path, command: list[str], *, image: str = "python:3.12-slim", timeout: float = 30
+    workspace: Path,
+    command: list[str],
+    *,
+    image: str = "python:3.12-slim",
+    timeout: float = 30,
+    trusted_suite: Path | None = None,
 ) -> dict:
     workspace = workspace.resolve()
     if not workspace.is_dir():
@@ -26,6 +31,17 @@ def run_container(
         raise ValueError("Image must be a nonempty Docker image reference")
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("Timeout must be a positive finite number")
+    if trusted_suite is not None:
+        trusted_suite = trusted_suite.resolve()
+        if not trusted_suite.is_dir() or workspace.stat().st_uid == 0:
+            raise ValueError(
+                "Protected test execution requires a suite directory and a non-root workspace owner"
+            )
+        for path in [trusted_suite, *trusted_suite.rglob("*")]:
+            if path.is_symlink() or not (path.is_dir() or path.is_file()) or path.stat().st_mode & 0o022:
+                raise ValueError(
+                    "Protected suite must contain regular files/directories without group/world write access"
+                )
     docker = shutil.which("docker")
     if docker is None:
         raise RuntimeError("Docker CLI is unavailable. This command requires a running Docker engine.")
@@ -92,6 +108,9 @@ def run_container(
                 ]
             )
             control(["cp", "--archive", str(workspace), f"{name}:/workspace/"])
+            if trusted_suite is not None:
+                # Without --archive, Docker assigns root ownership at the destination.
+                control(["cp", str(trusted_suite), f"{name}:/patchtrials-evaluator"])
             try:
                 subprocess.run(
                     [docker, "start", "--attach", name],
@@ -133,6 +152,7 @@ def run_container(
         "user": user,
         "workdir": workdir,
         "command": command,
+        "protected_suite": trusted_suite is not None,
         "status": status,
         "exit_code": exit_code,
         "output": output[:OUTPUT_LIMIT].decode("utf-8", errors="replace"),

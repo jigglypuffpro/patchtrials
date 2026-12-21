@@ -2,7 +2,7 @@
 
 Compare coding-agent runs with patches, agent messages, test evidence, and a portable HTML report.
 
-The current version provides an offline scripted demonstration, a mini-SWE-agent trajectory importer, a Docker execution backend, a bounded chat API client, and a versioned trace reader. The demonstration executes real Python tests in temporary directories or copied container workspaces. Agent decisions and candidate patches are predetermined, so its outcomes illustrate the workflow. Live model orchestration is scheduled in the development plan.
+The current version provides an offline scripted demonstration, a mini-SWE-agent trajectory importer, a Docker execution backend, a frozen-suite Python evaluator, a bounded chat API client, and a versioned trace reader. The demonstration executes real Python tests in temporary directories or copied container workspaces. Agent decisions and candidate patches are predetermined, so its outcomes illustrate the workflow. Live model orchestration is scheduled in the development plan.
 
 ## Try it
 
@@ -53,6 +53,23 @@ Use `--image` to select a pre-pulled image with your task's dependencies. Runner
 
 Reports retain the first 64 KiB of combined command output and mark truncation. The command timeout covers attached execution; create, copy, inspect, and removal each have a separate 30-second control timeout. Temporary output files can grow until execution ends. Generic command records retain `not_evaluated` as their correctness outcome. The CLI returns the command's exit code, 124 for timeout, or 2 for an infrastructure/cleanup failure.
 
+## Evaluate a Python repair
+
+Supply original code, candidate code, and independently authored unittest files as three directories. Both revisions run in separate disposable containers against the same frozen suite.
+
+```sh
+docker pull python:3.12-slim
+uv run patchtrials evaluate-python \
+  examples/python-repair/original examples/python-repair/candidate examples/python-repair/tests \
+  --output runs/evaluation.json --html runs/evaluation.html
+```
+
+The evaluator snapshots both revisions before execution and records SHA-256 manifests of source and test files. Docker copies the suite and runner into a separate root-owned directory outside the candidate workspace. The test process runs as the non-root workspace owner with dropped capabilities. Suite directories use mode 755 and files use 644. Python runs with isolated imports and bytecode writing disabled. Input directories containing symlinks or special files are rejected, and host inputs stay unchanged. The workspace owner must be non-root.
+
+A `passed` result requires an assertion failure on the original without test errors, the same ordered test IDs on both revisions, unchanged test manifests before/after each run, and a successful candidate suite. Empty suites, skipped/expected-failure tests, mismatched evidence, timeouts, truncated output, and infrastructure/cleanup errors remain `not_evaluated`. A candidate that still fails the same suite is `failed`. CLI exit codes are 0, 1, and 2 respectively. `--timeout` applies to each revision's execution, with the container runner's separate control timeouts.
+
+Use a pre-pulled `--image` with the task's Python dependencies and flat `test*.py` unittest files, or importable test packages. The project root is added after Python's isolated standard-library paths. This first evaluator assumes cooperative candidate code: tests execute in the same Python process as imported code, so their reported results are not a defence against deliberate in-process tampering. A pass covers the supplied tests. It makes no broader correctness or model-performance claim. Test generation and model-driven handoffs are upcoming milestones.
+
 ## Record a model response
 
 `model-request` sends one non-streaming request to a configured Chat Completions endpoint and saves its response as a trace. Set `PATCHTRIALS_API_KEY` in your environment if your endpoint requires authentication. Use `--api-key-env` to choose another environment variable.
@@ -81,10 +98,10 @@ uv run python -m unittest discover -s tests -v
 Real Docker integration tests can be enabled after pulling the image.
 
 ```sh
-PATCHTRIALS_DOCKER_TESTS=1 uv run python -m unittest discover -s tests -p test_container.py -v
+PATCHTRIALS_DOCKER_TESTS=1 uv run python -m unittest discover -s tests -v
 ```
 
-Checks cover the installed CLI workflow, test execution, trajectory import, trace validation, unknown costs, HTML escaping, and actual HTTP requests against a local fixture server. Model-client cases include concurrent call limits, error accounting, redirects, timeout, malformed replies, tool calls, and usage preservation. GitHub Actions also exercises the Docker backend. Runtime code uses only the Python standard library.
+Checks cover the installed CLI workflow, test execution, trajectory import, trace validation, unknown costs, HTML escaping, and actual HTTP requests against a local fixture server. Model-client cases include concurrent call limits, error accounting, redirects, timeout, malformed replies, tool calls, and usage preservation. Evaluation checks distinguish incomplete and complete repairs, reject inconclusive evidence, and preserve input files. GitHub Actions exercises real Docker execution, including suite permissions and container cleanup. Runtime code uses only the Python standard library.
 
 ## Run records
 
