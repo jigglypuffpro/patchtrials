@@ -2,7 +2,7 @@
 
 Compare coding-agent runs with patches, agent messages, test evidence, and a portable HTML report.
 
-The current version provides an offline scripted demonstration, a mini-SWE-agent trajectory importer, a Docker execution backend, a frozen-suite Python evaluator, a bounded chat API client, and a versioned trace reader. The demonstration executes real Python tests in temporary directories or copied container workspaces. Agent decisions and candidate patches are predetermined, so its outcomes illustrate the workflow. Live model orchestration is scheduled in the development plan.
+The current version provides an offline scripted demonstration, a mini-SWE-agent trajectory importer, a Docker execution backend, a frozen-suite Python evaluator, a bounded chat API client, and tester/developer/reviewer handoffs. The bundled demonstrations execute real Python tests, using predetermined responses and patches to illustrate the workflow. The team coordinator also accepts a configured chat endpoint. Live-provider compatibility and model performance have not yet been evaluated.
 
 ## Try it
 
@@ -68,7 +68,37 @@ The evaluator snapshots both revisions before execution and records SHA-256 mani
 
 A `passed` result requires an assertion failure on the original without test errors, the same ordered test IDs on both revisions, unchanged test manifests before/after each run, and a successful candidate suite. Empty suites, skipped/expected-failure tests, mismatched evidence, timeouts, truncated output, and infrastructure/cleanup errors remain `not_evaluated`. A candidate that still fails the same suite is `failed`. CLI exit codes are 0, 1, and 2 respectively. `--timeout` applies to each revision's execution, with the container runner's separate control timeouts.
 
-Use a pre-pulled `--image` with the task's Python dependencies and flat `test*.py` unittest files, or importable test packages. The project root is added after Python's isolated standard-library paths. This first evaluator assumes cooperative candidate code: tests execute in the same Python process as imported code, so their reported results are not a defence against deliberate in-process tampering. A pass covers the supplied tests. It makes no broader correctness or model-performance claim. Test generation and model-driven handoffs are upcoming milestones.
+Use a pre-pulled `--image` with the task's Python dependencies and flat `test*.py` unittest files, or importable test packages. The project root is added after Python's isolated standard-library paths. This first evaluator assumes cooperative candidate code: tests execute in the same Python process as imported code, so their reported results are not a defence against deliberate in-process tampering. A pass covers the supplied tests. It makes no broader correctness or model-performance claim. The team coordinator can propose tests and freeze them before generating candidates.
+
+## Run bounded agent handoffs
+
+The coordinator requests tests from the tester first, freezes them, then asks the developer for a candidate. Independent evaluation feeds the reviewer and the next developer attempt. Each role receives its own system/user messages. Acceptance requires both a passing frozen suite and reviewer approval.
+
+Try the authored response fixture with a running Docker engine and the pre-pulled Python image:
+
+```sh
+uv run patchtrials team-run examples/python-repair/original \
+  --issue-file examples/team-pagination-issue.txt \
+  --fixture examples/team-pagination.json --output runs/team
+```
+
+The fixture generates an incomplete candidate, requests revision using actual test failures, and evaluates a complete repair against the same tests. It calls no model API and demonstrates no model-performance advantage. The output directory contains `trace.json`, `report.html`, the last `candidate/`, and frozen `tests/`. It must be new and outside the input workspace. Host input files remain unchanged.
+
+For a live endpoint, replace `--fixture` with explicit endpoint and model configuration:
+
+```sh
+uv run patchtrials team-run task-source --issue-file issue.txt \
+  --base-url "$PATCHTRIALS_BASE_URL" --model "$PATCHTRIALS_MODEL" \
+  --max-calls 5 --max-attempts 2 --max-output-tokens 4096 --output runs/live-team
+```
+
+Credentials use `PATCHTRIALS_API_KEY`, or the environment variable named by `--api-key-env`. The same configured model serves all roles with separate message contexts. This command can incur provider charges. Call and output-token limits do not establish a monetary budget. `--timeout` applies to model socket operations and each container command, with separate container control timeouts. Docker availability is checked before requesting any role responses.
+
+The default shared budget permits five attempts to call the backend: tester, developer, reviewer, developer, reviewer. Backend errors consume an attempt, and malformed responses stop the run. Candidate attempts are separately bounded, and a reviewer cannot override failing tests. An inconclusive evaluation stops the coordinator. `agent_exit` is `accepted`, `exhausted`, or `failed`; `outcome` describes the latest candidate's evaluation, remaining `not_evaluated` if that evaluation did not complete. A test pass can coexist with exhaustion before reviewer approval. CLI exit codes are 0, 1, and 2 respectively.
+
+Handoffs use `patchtrials-team/1` envelopes. Tester and developer replies must be JSON objects with `files` (relative Python paths to full file text) and `rationale`. Reviewer replies contain `decision` (`accept` or `revise`) and `reason`. No tool calls, shell commands, or file deletions are dispatched from replies. Proposals and task snapshots support at most 50 files and 256 KiB of UTF-8 text; issue text is limited to 16 KiB. This prototype targets small Python tasks. Traces include prompts, source, test proposals, patches, response metadata/usage, evaluation evidence, and termination reasons. Review those contents before sharing.
+
+The frozen evaluator's cooperative-code assumption still applies. Held-out evaluations, separate role models, pricing-aware budgets, and multimodal tasks remain future work.
 
 ## Record a model response
 
@@ -113,6 +143,6 @@ Each JSON record has a `patchtrials/1` format identifier, issue, run ID, executi
 
 See [the daily plan](DAILY_PLAN.md) and [progress](PROGRESS.md).
 
-The first live experiment will compare one coding agent against a developer and independent tester under a shared budget. A reviewer, additional model providers, and screenshot tasks follow measured results. Results will disclose model IDs, task revisions, budgets, environment, failed attempts, and evaluation limits.
+The first live experiment will compare one coding agent against a developer and independent tester under a shared budget. Additional model providers and screenshot tasks follow measured results. Results will disclose model IDs, task revisions, budgets, environment, failed attempts, and evaluation limits.
 
 Useful foundations are [mini-SWE-agent](https://github.com/SWE-agent/mini-swe-agent), [Agentless](https://github.com/OpenAutoCoder/Agentless), and the [OpenHands SDK](https://github.com/OpenHands/software-agent-sdk). This implementation was written for PatchTrials and currently has no runtime dependency on those projects. The importer follows the message and serialization shapes inspected in mini-SWE-agent revision `eea7bc9f9c5eed05a176203c4eb8734c95d26e1e`. The example fixture was authored for PatchTrials.

@@ -9,11 +9,11 @@ The near-term goal is an inspectable coding-agent experiment with independent te
 | 20 Dec | Create CLI, run schema, offline fixture, HTML comparison, tests, Git repository, and event shortlist. Inspect an upstream bug. | Runnable local demo, passing checks, saved daily plan. |
 | 21 Dec | Import recorded mini-SWE-agent trajectories, preserving raw messages and distinguishing termination from verified correctness. Completed early on 20 December. | Public fixture import and malformed-input checks. |
 | 22 Dec | Prioritize the independent frozen-suite evaluator after the adapter. A distinct upstream contribution remains in the backlog because #1062 overlaps existing PR #1073. | Original failure, candidate result, source/test manifests, and protected suite verified in Docker. |
-| 23 Dec | Build a container execution backend for external task repositories, with command timeouts and workspace cleanup. Completed early on 20 December. | Real Docker fixture runs, expected exit codes, host-file isolation, and cleanup verified in CI. |
+| 23 Dec | Add bounded tester/developer/reviewer handoffs on the existing container and frozen-suite backends. | Tests frozen before candidates, actual failure feedback, bounded retries, and acceptance gated by evaluation. |
 | 24 Dec | Add one model adapter with call/output limits and usage recording. Implementation completed early on 21 December. Live-provider validation and monetary budget accounting remain pending. | Local HTTP contract checks. A recorded live run requires credentials, provider pricing, and an approved budget. |
 | 25 Dec | Add independent tester evaluation. Frozen unittest execution completed early on 22 December; model-generated test proposals and handoffs remain future work. | Recorded failure on original, result on candidate, unchanged test artifacts. |
-| 26 Dec | Build coordinator and structured agent messages. | End-to-end developer–tester handoff with bounded retries. |
-| 27 Dec | Add reviewer decisions grounded in patch and test results. | Accepted, revision-requested, exhausted, and failed run cases. |
+| 26 Dec | Build coordinator and structured agent messages. Implementation completed early on 23 December. Real-provider validation remains pending endpoint and spending configuration. | End-to-end developer–tester handoff with bounded retries. |
+| 27 Dec | Add reviewer decisions grounded in patch and test results. Implemented and checked with authored responses on 23 December. | Accepted, revision-requested, exhausted, and failed run cases. |
 | 28 Dec | Compare single-agent and team runs on five development tasks. | Full traces, costs, outcomes, and failure explanations. |
 | 29 Dec | Define a separate held-out task set and budget comparison protocol. | Pinned tasks, model settings, and reproducible invocation. |
 | 30 Dec | Improve report navigation, cost display, and failed-run inspection. | A report that a new developer can understand unaided. |

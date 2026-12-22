@@ -1,6 +1,8 @@
 import argparse
 import json
 import os
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -10,6 +12,7 @@ from patchtrials.evaluate import evaluate_python
 from patchtrials.mini import import_trajectory
 from patchtrials.model import ChatClient, model_trace
 from patchtrials.report import summary, write_report
+from patchtrials.team import FixtureClient, export_team, run_team
 from patchtrials.trace import load, save
 
 
@@ -56,8 +59,69 @@ def main(argv: list[str] | None = None) -> int:
     evaluator.add_argument("--timeout", type=float, default=30)
     evaluator.add_argument("--output", type=Path, required=True)
     evaluator.add_argument("--html", type=Path)
+    team = commands.add_parser("team-run", help="Run bounded tester/developer/reviewer JSON handoffs")
+    team.add_argument("workspace", type=Path)
+    team.add_argument("--issue-file", type=Path, required=True)
+    provider = team.add_mutually_exclusive_group(required=True)
+    provider.add_argument("--fixture", type=Path)
+    provider.add_argument("--base-url")
+    team.add_argument("--model")
+    team.add_argument("--api-key-env", default="PATCHTRIALS_API_KEY")
+    team.add_argument("--max-output-tokens", type=int, default=4096)
+    team.add_argument("--max-calls", type=int, default=5)
+    team.add_argument("--max-attempts", type=int, default=2)
+    team.add_argument("--image", default="python:3.12-slim")
+    team.add_argument("--timeout", type=float, default=30)
+    team.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
+        if args.command == "team-run":
+            if args.output.exists() or args.output.resolve().is_relative_to(args.workspace.resolve()):
+                raise ValueError("Team output must be a new directory outside the input workspace")
+            if args.base_url and not args.model:
+                raise ValueError("--model is required with --base-url")
+            docker = shutil.which("docker")
+            if docker is None:
+                raise RuntimeError(
+                    "Docker CLI is unavailable. Team evaluation requires a running Docker engine."
+                )
+            try:
+                probe = subprocess.run(
+                    [docker, "version", "--format", "{{.Server.Version}}"],
+                    capture_output=True,
+                    timeout=10,
+                    check=False,
+                )
+            except subprocess.TimeoutExpired:
+                raise RuntimeError("Docker engine check timed out") from None
+            if probe.returncode:
+                raise RuntimeError("Docker engine is unavailable")
+            client = (
+                FixtureClient(json.loads(args.fixture.read_text(encoding="utf-8")))
+                if args.fixture
+                else ChatClient(
+                    args.base_url,
+                    args.model,
+                    api_key=os.environ.get(args.api_key_env),
+                    max_calls=args.max_calls,
+                    max_output_tokens=args.max_output_tokens,
+                    timeout=args.timeout,
+                )
+            )
+            trace = run_team(
+                args.workspace,
+                args.issue_file.read_text(encoding="utf-8"),
+                client,
+                max_attempts=args.max_attempts,
+                max_calls=args.max_calls,
+                image=args.image,
+                timeout=args.timeout,
+            )
+            export_team(trace, args.output)
+            print(
+                f"Team {trace['agent_exit']} · tests {trace['outcome']}. Report: {args.output / 'report.html'}"
+            )
+            return {"accepted": 0, "exhausted": 1, "failed": 2}[trace["agent_exit"]]
         if args.command == "evaluate-python":
             inputs = [path.resolve() for path in (args.original, args.candidate, args.tests)]
             outputs = [args.output.resolve()] + ([args.html.resolve()] if args.html else [])

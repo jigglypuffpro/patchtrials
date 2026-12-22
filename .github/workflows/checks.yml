@@ -47,3 +47,4 @@ jobs:
         env:
           PATCHTRIALS_DOCKER_TESTS: '1'
       - run: patchtrials evaluate-python examples/python-repair/original examples/python-repair/candidate examples/python-repair/tests --output runs/evaluation.json --html runs/evaluation.html
+      - run: patchtrials team-run examples/python-repair/original --issue-file examples/team-pagination-issue.txt --fixture examples/team-pagination.json --output runs/team

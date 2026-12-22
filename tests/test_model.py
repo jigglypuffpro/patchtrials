@@ -42,7 +42,8 @@ def endpoint(reply=REPLY, *, status=200, headers=None, delay=0):
             )
             if delay:
                 time.sleep(delay)
-            raw = reply if isinstance(reply, bytes) else json.dumps(reply).encode()
+            document = reply(received[-1]) if callable(reply) else reply
+            raw = document if isinstance(document, bytes) else json.dumps(document).encode()
             self.send_response(status)
             self.send_header("Content-Length", str(len(raw)))
             self.send_header("x-request-id", "fixture-request")
