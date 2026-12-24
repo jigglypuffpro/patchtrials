@@ -48,3 +48,13 @@ jobs:
           PATCHTRIALS_DOCKER_TESTS: '1'
       - run: patchtrials evaluate-python examples/python-repair/original examples/python-repair/candidate examples/python-repair/tests --output runs/evaluation.json --html runs/evaluation.html
       - run: patchtrials team-run examples/python-repair/original --issue-file examples/team-pagination-issue.txt --fixture examples/team-pagination.json --output runs/team
+      - run: patchtrials check-tasks examples/development-v1/task-set.json
+      - run: patchtrials single-run examples/development-v1/pagination/source --issue-file examples/development-v1/pagination/issue.txt --tests examples/development-v1/pagination/tests --fixture examples/development-v1/pagination/single.json --output runs/single
+      - run: patchtrials study-fixture examples/development-v1/task-set.json --output runs/development-study
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fixture-reports
+          path: runs/
+          if-no-files-found: error
+          retention-days: 14

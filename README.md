@@ -100,6 +100,30 @@ Handoffs use `patchtrials-team/1` envelopes. Tester and developer replies must b
 
 The frozen evaluator's cooperative-code assumption still applies. Held-out evaluations, separate role models, pricing-aware budgets, and multimodal tasks remain future work.
 
+## Compare against a single-agent baseline
+
+`single-run` uses the same execution engine as `team-run`, with one developer receiving evaluation feedback. It requires separately supplied tests. Supplying `--tests` to `team-run` skips test generation, so both strategies can use identical frozen bytes.
+
+Five public development tasks, their reference repairs, and authored response fixtures are included in [development-v1](examples/development-v1). Verify the content pins and run both strategies with the same call/candidate caps:
+
+```sh
+uv run patchtrials check-tasks examples/development-v1/task-set.json
+uv run patchtrials study-fixture examples/development-v1/task-set.json --output runs/development-study
+```
+
+The study requires Docker and the pre-pulled Python image. It produces ten scripted runs, full JSON traces, exported candidates/tests, and an HTML comparison. The authored responses deliberately exercise a failing candidate followed by a known repair. This validates the comparison pipeline. No model-performance advantage is measured. CI publishes the fixture reports as a downloadable `fixture-reports` artifact for 14 days.
+
+Run just the baseline on one task:
+
+```sh
+uv run patchtrials single-run examples/development-v1/pagination/source \
+  --issue-file examples/development-v1/pagination/issue.txt \
+  --tests examples/development-v1/pagination/tests \
+  --fixture examples/development-v1/pagination/single.json --output runs/single
+```
+
+The `single-run` and `team-run` commands support the existing configured chat endpoint options. The `study-fixture` command only uses authored responses. See [the comparison protocol](COMPARISON_PROTOCOL.md) for live invocation, shared controls, actual-usage reporting, and the distinction between these public tasks and future held-out evaluation. A single run's trace retains controller state in the existing `team` object, with `strategy: single` and `test_source: provided`.
+
 ## Record a model response
 
 `model-request` sends one non-streaming request to a configured Chat Completions endpoint and saves its response as a trace. Set `PATCHTRIALS_API_KEY` in your environment if your endpoint requires authentication. Use `--api-key-env` to choose another environment variable.

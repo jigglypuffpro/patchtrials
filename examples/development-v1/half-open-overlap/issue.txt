@@ -1,0 +1,1 @@
+For two numeric half-open intervals [start, end), report overlap only when they share nonempty interior. Touching, empty, or reversed intervals do not overlap.

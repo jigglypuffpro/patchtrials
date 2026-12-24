@@ -1,0 +1,38 @@
+{
+  "format": "patchtrials-team-fixture/1",
+  "description": "Authored development fixture with known answers. No model performance is measured.",
+  "responses": [
+    {
+      "role": "developer",
+      "content": {
+        "files": {
+          "chunks.py": "def chunk(items, size):\n    return [items[i : i + size] for i in range(0, len(items) - size + 1, size)]\n"
+        },
+        "rationale": "Authored unchanged candidate to exercise failure feedback."
+      }
+    },
+    {
+      "role": "reviewer",
+      "content": {
+        "decision": "revise",
+        "reason": "The frozen suite still fails on the candidate."
+      }
+    },
+    {
+      "role": "developer",
+      "content": {
+        "files": {
+          "chunks.py": "def chunk(items, size):\n    if size < 1:\n        raise ValueError(\"size must be positive\")\n    return [items[i : i + size] for i in range(0, len(items), size)]\n"
+        },
+        "rationale": "Authored reference repair for orchestration smoke testing."
+      }
+    },
+    {
+      "role": "reviewer",
+      "content": {
+        "decision": "accept",
+        "reason": "Original fails and the repair passes the same frozen suite."
+      }
+    }
+  ]
+}

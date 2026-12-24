@@ -1,0 +1,24 @@
+{
+  "format": "patchtrials-team-fixture/1",
+  "description": "Authored development fixture with known answers. No model performance is measured.",
+  "responses": [
+    {
+      "role": "developer",
+      "content": {
+        "files": {
+          "paths.py": "def normalize(path):\n    return \"/\" + \"/\".join(part for part in path.split(\"/\") if part and part != \".\")\n"
+        },
+        "rationale": "Authored unchanged candidate to exercise failure feedback."
+      }
+    },
+    {
+      "role": "developer",
+      "content": {
+        "files": {
+          "paths.py": "def normalize(path):\n    parts = []\n    for part in path.split(\"/\"):\n        if not part or part == \".\":\n            continue\n        if part == \"..\":\n            if parts:\n                parts.pop()\n        else:\n            parts.append(part)\n    return \"/\" + \"/\".join(parts)\n"
+        },
+        "rationale": "Authored reference repair for orchestration smoke testing."
+      }
+    }
+  ]
+}

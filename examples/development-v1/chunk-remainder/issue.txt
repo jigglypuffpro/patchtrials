@@ -1,0 +1,1 @@
+Split a sequence into list slices of a positive integer size, keeping a shorter final chunk. Empty input returns an empty list. Nonpositive integer sizes raise ValueError.

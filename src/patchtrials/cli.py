@@ -12,6 +12,7 @@ from patchtrials.evaluate import evaluate_python
 from patchtrials.mini import import_trajectory
 from patchtrials.model import ChatClient, model_trace
 from patchtrials.report import summary, write_report
+from patchtrials.study import load_task_set, run_fixture_study
 from patchtrials.team import FixtureClient, export_team, run_team
 from patchtrials.trace import load, save
 
@@ -59,25 +60,68 @@ def main(argv: list[str] | None = None) -> int:
     evaluator.add_argument("--timeout", type=float, default=30)
     evaluator.add_argument("--output", type=Path, required=True)
     evaluator.add_argument("--html", type=Path)
-    team = commands.add_parser("team-run", help="Run bounded tester/developer/reviewer JSON handoffs")
-    team.add_argument("workspace", type=Path)
-    team.add_argument("--issue-file", type=Path, required=True)
-    provider = team.add_mutually_exclusive_group(required=True)
-    provider.add_argument("--fixture", type=Path)
-    provider.add_argument("--base-url")
-    team.add_argument("--model")
-    team.add_argument("--api-key-env", default="PATCHTRIALS_API_KEY")
-    team.add_argument("--max-output-tokens", type=int, default=4096)
-    team.add_argument("--max-calls", type=int, default=5)
-    team.add_argument("--max-attempts", type=int, default=2)
-    team.add_argument("--image", default="python:3.12-slim")
-    team.add_argument("--timeout", type=float, default=30)
-    team.add_argument("--output", type=Path, required=True)
+    for command in ("team-run", "single-run"):
+        runner = commands.add_parser(command, help="Run bounded Python repair with frozen evaluation")
+        runner.add_argument("workspace", type=Path)
+        runner.add_argument("--issue-file", type=Path, required=True)
+        runner.add_argument("--tests", type=Path, required=command == "single-run")
+        provider = runner.add_mutually_exclusive_group(required=True)
+        provider.add_argument("--fixture", type=Path)
+        provider.add_argument("--base-url")
+        runner.add_argument("--model")
+        runner.add_argument("--api-key-env", default="PATCHTRIALS_API_KEY")
+        runner.add_argument("--max-output-tokens", type=int, default=4096)
+        runner.add_argument("--max-calls", type=int, default=5)
+        runner.add_argument("--max-attempts", type=int, default=5 if command == "single-run" else 2)
+        runner.add_argument("--image", default="python:3.12-slim")
+        runner.add_argument("--timeout", type=float, default=30)
+        runner.add_argument("--output", type=Path, required=True)
+    study = commands.add_parser(
+        "study-fixture", help="Run both repair strategies on a pinned public task set with authored responses"
+    )
+    study.add_argument("task_set", type=Path)
+    study.add_argument("--output", type=Path, required=True)
+    study.add_argument("--max-calls", type=int, default=5)
+    study.add_argument("--max-attempts", type=int, default=5)
+    study.add_argument("--image", default="python:3.12-slim")
+    study.add_argument("--timeout", type=float, default=30)
+    checker = commands.add_parser(
+        "check-tasks", help="Verify task-set content pins without running code or calling a model"
+    )
+    checker.add_argument("task_set", type=Path)
     args = parser.parse_args(argv)
     try:
-        if args.command == "team-run":
-            if args.output.exists() or args.output.resolve().is_relative_to(args.workspace.resolve()):
-                raise ValueError("Team output must be a new directory outside the input workspace")
+        if args.command == "check-tasks":
+            bundle = load_task_set(args.task_set)
+            print(
+                json.dumps(
+                    {
+                        "task_set": bundle["id"],
+                        "split": bundle["split"],
+                        "bundle_sha256": bundle["bundle_sha256"],
+                        "tasks": [task["id"] for task in bundle["tasks"]],
+                    },
+                    indent=2,
+                )
+            )
+            return 0
+        if args.command == "study-fixture":
+            result = run_fixture_study(
+                args.task_set,
+                args.output,
+                max_calls=args.max_calls,
+                max_attempts=args.max_attempts,
+                image=args.image,
+                timeout=args.timeout,
+            )
+            print(
+                f"Authored fixture study: {len(result['cases'])} runs. Report: {args.output / 'report.html'}"
+            )
+            return 0 if all(case["agent_exit"] == "accepted" for case in result["cases"]) else 1
+        if args.command in {"team-run", "single-run"}:
+            inputs = [args.workspace.resolve()] + ([args.tests.resolve()] if args.tests else [])
+            if args.output.exists() or any(args.output.resolve().is_relative_to(path) for path in inputs):
+                raise ValueError("Run output must be a new directory outside all input directories")
             if args.base_url and not args.model:
                 raise ValueError("--model is required with --base-url")
             docker = shutil.which("docker")
@@ -116,10 +160,12 @@ def main(argv: list[str] | None = None) -> int:
                 max_calls=args.max_calls,
                 image=args.image,
                 timeout=args.timeout,
+                tests_dir=args.tests,
+                strategy="single" if args.command == "single-run" else "team",
             )
             export_team(trace, args.output)
             print(
-                f"Team {trace['agent_exit']} · tests {trace['outcome']}. Report: {args.output / 'report.html'}"
+                f"{trace['team']['strategy']} {trace['agent_exit']} · tests {trace['outcome']}. Report: {args.output / 'report.html'}"
             )
             return {"accepted": 0, "exhausted": 1, "failed": 2}[trace["agent_exit"]]
         if args.command == "evaluate-python":

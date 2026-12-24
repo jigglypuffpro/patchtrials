@@ -1,0 +1,1 @@
+Return unique items in first-occurrence order, supporting equality-comparable unhashable items and empty input.

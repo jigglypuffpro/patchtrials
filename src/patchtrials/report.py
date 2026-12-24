@@ -100,13 +100,17 @@ def render(traces: list[dict]) -> str:
             "A pass requires an assertion failure on the original and the same test IDs passing on the candidate. "
             "This result covers the supplied tests and assumes cooperative candidate code.</p>"
         )
-    if any(trace["execution"] in {"scripted_team_fixture", "model_team_run"} for trace in traces):
+    if any(
+        trace["execution"]
+        in {"scripted_team_fixture", "model_team_run", "scripted_single_fixture", "model_single_run"}
+        for trace in traces
+    ):
         notice += (
-            '<p class="notice">Bounded team handoffs freeze proposed tests before candidate generation. '
+            '<p class="notice">Bounded repair runs freeze tests before candidate generation. '
             "Outcome describes the latest candidate's evaluation; agent exit records acceptance, exhaustion, or failure. "
             "A reviewer cannot accept a failing suite. Evaluation assumes cooperative candidate code.</p>"
         )
-    if any(trace["execution"] == "scripted_team_fixture" for trace in traces):
+    if any(trace["execution"] in {"scripted_team_fixture", "scripted_single_fixture"} for trace in traces):
         notice += (
             '<p class="notice">Scripted response fixture. No model API was called. '
             "Authored responses validate orchestration behavior and establish no model-performance advantage.</p>"

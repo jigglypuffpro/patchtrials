@@ -1,0 +1,1 @@
+Normalize an absolute POSIX path lexically: collapse repeated separators, remove dot components, and resolve dot-dot components without going above root. Return '/' for root. Do not access the filesystem or resolve symlinks.

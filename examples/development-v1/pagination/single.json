@@ -1,0 +1,24 @@
+{
+  "format": "patchtrials-team-fixture/1",
+  "description": "Authored development fixture with known answers. No model performance is measured.",
+  "responses": [
+    {
+      "role": "developer",
+      "content": {
+        "files": {
+          "pagination.py": "def paginate(items, page, size):\n    start = (page - 1) * size\n    return items[start : start + size - 1]\n"
+        },
+        "rationale": "Authored unchanged candidate to exercise failure feedback."
+      }
+    },
+    {
+      "role": "developer",
+      "content": {
+        "files": {
+          "pagination.py": "def paginate(items, page, size):\n    if page < 1 or size < 1:\n        raise ValueError(\"page and size must be positive\")\n    start = (page - 1) * size\n    return items[start : start + size]\n"
+        },
+        "rationale": "Authored reference repair for orchestration smoke testing."
+      }
+    }
+  ]
+}

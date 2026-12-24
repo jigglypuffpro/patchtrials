@@ -123,7 +123,13 @@ def run_team(
     max_calls: int = 5,
     image: str = "python:3.12-slim",
     timeout: float = 30,
+    tests_dir: Path | None = None,
+    strategy: str = "team",
 ) -> dict:
+    if not isinstance(strategy, str) or strategy not in {"single", "team"}:
+        raise ValueError("Strategy must be single or team")
+    if strategy == "single" and tests_dir is None:
+        raise ValueError("The single-agent baseline requires separately supplied frozen tests")
     for name, limit in (("max_attempts", max_attempts), ("max_calls", max_calls)):
         if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
             raise ValueError(f"{name} must be a positive integer")
@@ -157,7 +163,7 @@ def run_team(
         nonlocal calls
         if calls >= max_calls:
             raise BudgetReached("Shared model call limit reached")
-        envelope = {"protocol": PROTOCOL, "role": role, "issue": issue, **payload}
+        envelope = {"protocol": PROTOCOL, "strategy": strategy, "role": role, "issue": issue, **payload}
         calls += 1
         event(role, "request", f"{role} handoff · call {calls}", envelope)
         response = client.complete(
@@ -206,8 +212,11 @@ def run_team(
         candidate = root / "candidate"
         snapshot(original, candidate)
         try:
-            proposal = request("tester", {"original_files": original_files})
-            tests = proposal["files"]
+            if tests_dir is None:
+                proposal = request("tester", {"original_files": original_files})
+                tests = proposal["files"]
+            else:
+                tests = check_files(read_files(tests_dir.resolve()), python_only=True)
             if not any(PurePosixPath(name).name.startswith("test") for name in tests):
                 raise ValueError("Tester must supply at least one test*.py file")
             write_files(tests, suite)
@@ -263,6 +272,13 @@ def run_team(
                     raise RuntimeError("Evaluation did not use the frozen suite")
                 if outcome == "not_evaluated":
                     raise RuntimeError("Independent evaluation is inconclusive")
+                if strategy == "single":
+                    if outcome == "passed":
+                        termination, reason = "accepted", "Developer candidate passed the frozen suite"
+                        event("tester", "decision", reason)
+                        break
+                    feedback = {"evaluation": evaluation}
+                    continue
                 review = request(
                     "reviewer",
                     {
@@ -296,9 +312,11 @@ def run_team(
         event("coordinator", "termination", f"{termination}: {reason}")
     return {
         "format": FORMAT,
-        "run_id": f"team-{time.time_ns()}",
+        "run_id": f"{strategy}-{time.time_ns()}",
         "issue": issue,
-        "execution": "scripted_team_fixture" if isinstance(client, FixtureClient) else "model_team_run",
+        "execution": f"scripted_{strategy}_fixture"
+        if isinstance(client, FixtureClient)
+        else f"model_{strategy}_run",
         "agent_exit": termination,
         "outcome": outcome,
         "cost_usd": 0 if isinstance(client, FixtureClient) else None,
@@ -306,6 +324,15 @@ def run_team(
         "events": events,
         "team": {
             "protocol": PROTOCOL,
+            "strategy": strategy,
+            "test_source": "provided" if tests_dir is not None else "generated",
+            "backend": {
+                "requested_model": getattr(
+                    client, "model", "scripted-fixture" if isinstance(client, FixtureClient) else None
+                ),
+                "max_output_tokens": getattr(client, "max_output_tokens", None),
+                "socket_timeout": getattr(client, "timeout", None),
+            },
             "termination_reason": reason,
             "limits": {"max_calls": max_calls, "max_attempts": max_attempts},
             "calls_attempted": calls,
@@ -318,6 +345,13 @@ def run_team(
             "candidate_files": current,
         },
     }
+
+
+def run_single(workspace: Path, issue: str, tests: Path, client, **kwargs) -> dict:
+    """Use one developer with evaluation feedback and the shared execution engine."""
+    return run_team(
+        workspace, issue, client, tests_dir=tests, strategy="single", **{"max_attempts": 5, **kwargs}
+    )
 
 
 def export_team(trace: dict, directory: Path) -> None:

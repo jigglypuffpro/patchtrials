@@ -1,0 +1,24 @@
+{
+  "format": "patchtrials-team-fixture/1",
+  "description": "Authored development fixture with known answers. No model performance is measured.",
+  "responses": [
+    {
+      "role": "developer",
+      "content": {
+        "files": {
+          "chunks.py": "def chunk(items, size):\n    return [items[i : i + size] for i in range(0, len(items) - size + 1, size)]\n"
+        },
+        "rationale": "Authored unchanged candidate to exercise failure feedback."
+      }
+    },
+    {
+      "role": "developer",
+      "content": {
+        "files": {
+          "chunks.py": "def chunk(items, size):\n    if size < 1:\n        raise ValueError(\"size must be positive\")\n    return [items[i : i + size] for i in range(0, len(items), size)]\n"
+        },
+        "rationale": "Authored reference repair for orchestration smoke testing."
+      }
+    }
+  ]
+}

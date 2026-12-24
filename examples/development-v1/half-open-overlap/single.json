@@ -1,0 +1,24 @@
+{
+  "format": "patchtrials-team-fixture/1",
+  "description": "Authored development fixture with known answers. No model performance is measured.",
+  "responses": [
+    {
+      "role": "developer",
+      "content": {
+        "files": {
+          "intervals.py": "def overlaps(a, b):\n    return max(a[0], b[0]) <= min(a[1], b[1])\n"
+        },
+        "rationale": "Authored unchanged candidate to exercise failure feedback."
+      }
+    },
+    {
+      "role": "developer",
+      "content": {
+        "files": {
+          "intervals.py": "def overlaps(a, b):\n    if a[0] >= a[1] or b[0] >= b[1]:\n        return False\n    return max(a[0], b[0]) < min(a[1], b[1])\n"
+        },
+        "rationale": "Authored reference repair for orchestration smoke testing."
+      }
+    }
+  ]
+}
