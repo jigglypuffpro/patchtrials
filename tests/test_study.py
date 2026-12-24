@@ -244,8 +244,35 @@ class DockerStudyTests(unittest.TestCase):
     def test_all_ten_fixture_runs_use_real_frozen_evaluation_and_cleanup(self):
         with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
             output = Path(directory) / "study"
-            self.assertEqual(main(["study-fixture", str(BUNDLE), "--output", str(output)]), 0)
+            code = main(["study-fixture", str(BUNDLE), "--output", str(output)])
             result = json.loads((output / "summary.json").read_text())
+            failures = []
+            for case in result["cases"]:
+                if case["agent_exit"] != "accepted":
+                    trace = load(output / case["trace"])
+                    failures.append(
+                        {
+                            "task": case["task_id"],
+                            "arm": case["arm"],
+                            "reason": trace["team"]["termination_reason"],
+                            "evaluations": [
+                                {
+                                    "reason": evaluation["evaluation"]["reason"],
+                                    "runs": {
+                                        name: {
+                                            "protocol_error": record["protocol_error"],
+                                            "execution": record["execution"],
+                                        }
+                                        for name, record in evaluation["evaluation"]["runs"].items()
+                                    },
+                                }
+                                for evaluation in trace["team"]["evaluations"]
+                            ],
+                        }
+                    )
+            if failures and os.environ.get("CI"):
+                shutil.copytree(output, Path("runs/failed-study"), dirs_exist_ok=True)
+            self.assertEqual(code, 0, json.dumps(failures, indent=2))
             self.assertEqual(len(result["cases"]), 10)
             self.assertFalse(result["performance_evaluation"])
             for case in result["cases"]:
