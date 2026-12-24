@@ -14,10 +14,14 @@ MARKER = "PATCHTRIALS_TEST_RESULT="
 RUNNER = '''"""Trusted unittest runner, copied outside the candidate workspace."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import unittest
 
+# Docker multiplexes stdout/stderr independently. One underlying pipe preserves
+# test-log/result ordering, including writes from imported code or subprocesses.
+os.dup2(sys.stdout.fileno(), sys.stderr.fileno())
 root = Path(__file__).resolve().parent
 def manifest():
     return {p.relative_to(root / "tests").as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -34,14 +38,14 @@ class Result(unittest.TextTestResult):
         super().startTest(test)
 
 suite = unittest.TestLoader().discover(str(root / "tests"), pattern="test*.py")
-result = unittest.TextTestRunner(verbosity=2, resultclass=Result).run(suite)
+result = unittest.TextTestRunner(stream=sys.stdout, verbosity=2, resultclass=Result).run(suite)
 payload = {"tests_run": result.testsRun, "failures": len(result.failures),
            "errors": len(result.errors), "skipped": len(result.skipped),
            "expected_failures": len(result.expectedFailures),
            "unexpected_successes": len(result.unexpectedSuccesses),
            "test_ids": result.test_ids, "manifest_before": before,
            "manifest_after": manifest()}
-print("PATCHTRIALS_TEST_RESULT=" + json.dumps(payload), flush=True)
+print("\\nPATCHTRIALS_TEST_RESULT=" + json.dumps(payload), flush=True)
 raise SystemExit(0 if result.wasSuccessful() else 1)
 '''
 

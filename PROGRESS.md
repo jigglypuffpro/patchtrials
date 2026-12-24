@@ -98,3 +98,11 @@ Connectivity returned after the first scheduled fetch timed out. Advanced the co
 ## Daily publication checkpoint
 
 The 24 December increment crossed midnight before its first commit, leaving no contribution dated 24 December. Future scheduled work should start with a smaller independently useful piece, verify and publish it within an hour when possible, and target publication before 20:00 IST while the device is available. Larger work should be split across checked increments. A day is complete only after publication and relevant checks succeed. Device-local scheduling still depends on this computer, Codex, and connectivity being available.
+
+## 25 December 2026
+
+While publishing the preceding increment, a fresh CI run reproduced the intermittent evaluator failure. Its uploaded trace identified Docker stream multiplexing as the cause: the JSON result record could arrive in the middle of unittest's stderr progress line, making a completed run appear inconclusive.
+
+- Unified the trusted runner's stdout/stderr onto one underlying pipe, directed unittest output to that stream, and put the result record on a new line. Candidate test failures remain failures; the parser retains its strict record and manifest checks.
+- Added local and real-Docker regression cases for mixed output without trailing newlines, including stream identity, valid evaluator records, and cleanup.
+- Updated the daily automation to smaller checked publication checkpoints, targeting main before 20:00 IST while online. The previous day's late publication is recorded explicitly, and the substantive baseline/task-set work will not be repeated.

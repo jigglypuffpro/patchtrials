@@ -17,6 +17,17 @@ from patchtrials.evaluate import evaluate_python
 from patchtrials.evaluate import test_result as parse_result
 from patchtrials.trace import load
 
+MIXED_OUTPUT_TEST = """
+    def test_mixed_output(self):
+        import os
+        import sys
+        self.assertEqual(os.fstat(sys.stdout.fileno()), os.fstat(sys.stderr.fileno()))
+        sys.stdout.write('stdout without newline')
+        sys.stdout.flush()
+        sys.stderr.write('stderr without newline')
+        sys.stderr.flush()
+"""
+
 
 def fixture(root, candidate=FIXED, original=ORIGINAL, tests=TESTS):
     paths = [root / name for name in ("original", "candidate", "suite")]
@@ -48,6 +59,16 @@ def trusted_local_fixture(workspace, command, *, trusted_suite, **kwargs):
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_runner_serializes_mixed_output_before_its_result_record(self):
+        with tempfile.TemporaryDirectory() as directory:
+            paths = fixture(Path(directory), tests=TESTS + MIXED_OUTPUT_TEST)
+            with patch("patchtrials.evaluate.run_container", side_effect=trusted_local_fixture):
+                trace = evaluate_python(*paths)
+        self.assertEqual(trace["outcome"], "passed", trace["evaluation"])
+        for record in trace["evaluation"]["runs"].values():
+            self.assertIsNone(record["protocol_error"])
+            self.assertIn("stdout without newlinestderr without newline", record["execution"]["output"])
+
     def test_same_frozen_suite_distinguishes_partial_and_complete_repairs(self):
         for candidate, expected in ((FIXED, "passed"), (PARTIAL, "failed")):
             with self.subTest(expected=expected), tempfile.TemporaryDirectory() as directory:
@@ -160,6 +181,16 @@ class EvaluationTests(unittest.TestCase):
     os.environ.get("PATCHTRIALS_DOCKER_TESTS") == "1", "Enable real Docker integration tests"
 )
 class DockerEvaluationTests(unittest.TestCase):
+    def test_mixed_stream_output_retains_structured_result(self):
+        with tempfile.TemporaryDirectory() as directory:
+            paths = fixture(Path(directory), tests=TESTS + MIXED_OUTPUT_TEST)
+            trace = evaluate_python(*paths)
+            self.assertEqual(trace["outcome"], "passed", trace["evaluation"])
+            for record in trace["evaluation"]["runs"].values():
+                self.assertIsNone(record["protocol_error"])
+                self.assertIn("stdout without newlinestderr without newline", record["execution"]["output"])
+            self.check_cleanup(trace)
+
     def check_cleanup(self, trace):
         for record in trace["evaluation"]["runs"].values():
             result = record["execution"]
